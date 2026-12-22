@@ -1,4 +1,14 @@
 
+# Environment
+.env
+.env.*
+!.env.example
+
+# Python & Node artifacts
+ai-auditor/.venv/
+__pycache__/
+dashboard/node_modules/
+
 # Local AI configs & specs
 GEMINI.md
 AGENTS.md

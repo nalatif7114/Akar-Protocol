@@ -5,5 +5,10 @@ broadcast/
 
 # Environment
 .env
+.env.*
+!.env.example
+__pycache__/
+ai-auditor/.venv/
+dashboard/node_modules/
 
 lib/
