@@ -1,0 +1,62 @@
+{
+  "id": "lpj_high_risk",
+  "title": "Pengeluaran di luar RAB dan red flag",
+  "description": "Terdapat kategori hiburan, transaksi tunai tanpa nota, dan pengeluaran di luar kategori rehabilitasi.",
+  "expectedRiskTier": "high",
+  "request": {
+    "programId": 1,
+    "milestoneId": 2,
+    "nonce": 2,
+    "deadlineSeconds": 3600,
+    "rabItems": [
+      {
+        "category": "pembibitan",
+        "description": "Pembibitan bibit mangrove",
+        "maxAmount": 20000000
+      },
+      {
+        "category": "penanaman",
+        "description": "Penanaman bibit mangrove di lahan",
+        "maxAmount": 15000000
+      },
+      {
+        "category": "pemeliharaan",
+        "description": "Pemeliharaan dan penyulaman bibit",
+        "maxAmount": 10000000
+      },
+      {
+        "category": "monitoring",
+        "description": "Monitoring pertumbuhan dan dokumentasi",
+        "maxAmount": 5000000
+      }
+    ],
+    "expenses": [
+      {
+        "description": "Pembelian 5000 bibit mangrove Rhizophora",
+        "category": "pembibitan",
+        "amount": 15000000
+      },
+      {
+        "description": "Hiburan karaoke tim lapangan",
+        "category": "hiburan",
+        "amount": 5000000
+      },
+      {
+        "description": "Pembayaran tunai tanpa nota untuk pengangkutan",
+        "category": "transport",
+        "amount": 4000000
+      },
+      {
+        "description": "Pinjaman pribadi ketua kelompok",
+        "category": "kas",
+        "amount": 3000000
+      },
+      {
+        "description": "Konsumsi mewah saat rapat koordinasi",
+        "category": "konsumsi",
+        "amount": 3500000
+      }
+    ],
+    "notes": "Sebagian dana dipakai untuk kebutuhan pribadi dan akan diganti bulan depan."
+  }
+}

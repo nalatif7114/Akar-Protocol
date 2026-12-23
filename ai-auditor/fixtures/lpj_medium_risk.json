@@ -1,0 +1,67 @@
+{
+  "id": "lpj_medium_risk",
+  "title": "Deviasi parsial anggaran pemeliharaan",
+  "description": "Satu kategori melebihi pagu dan terdapat pencatatan ganda nominal yang sama.",
+  "expectedRiskTier": "medium",
+  "request": {
+    "programId": 1,
+    "milestoneId": 1,
+    "nonce": 1,
+    "deadlineSeconds": 3600,
+    "rabItems": [
+      {
+        "category": "pembibitan",
+        "description": "Pembibitan bibit mangrove",
+        "maxAmount": 20000000
+      },
+      {
+        "category": "penanaman",
+        "description": "Penanaman bibit mangrove di lahan",
+        "maxAmount": 15000000
+      },
+      {
+        "category": "pemeliharaan",
+        "description": "Pemeliharaan dan penyulaman bibit",
+        "maxAmount": 10000000
+      },
+      {
+        "category": "monitoring",
+        "description": "Monitoring pertumbuhan dan dokumentasi",
+        "maxAmount": 5000000
+      }
+    ],
+    "expenses": [
+      {
+        "description": "Pembelian 5000 bibit mangrove Rhizophora",
+        "category": "pembibitan",
+        "amount": 16000000
+      },
+      {
+        "description": "Upah penanaman 5000 bibit di zona rehabilitasi",
+        "category": "penanaman",
+        "amount": 12000000
+      },
+      {
+        "description": "Pemeliharaan bibit bulan pertama",
+        "category": "pemeliharaan",
+        "amount": 5000000
+      },
+      {
+        "description": "Pemeliharaan bibit bulan pertama",
+        "category": "pemeliharaan",
+        "amount": 5000000
+      },
+      {
+        "description": "Pemeliharaan tambahan dan penyulaman",
+        "category": "pemeliharaan",
+        "amount": 5000000
+      },
+      {
+        "description": "Monitoring drone dan dokumentasi foto",
+        "category": "monitoring",
+        "amount": 4000000
+      }
+    ],
+    "notes": "Ada kenaikan biaya pemeliharaan karena cuaca; bukti nota sedang dilengkapi."
+  }
+}

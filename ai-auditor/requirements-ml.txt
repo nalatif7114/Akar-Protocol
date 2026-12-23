@@ -1,0 +1,4 @@
+# Optional ML dependencies for AUDIT_ENGINE_MODE=indobert (not installed by default).
+# Install separately after requirements.txt: pip install -r requirements-ml.txt
+torch>=2.2
+transformers>=4.40
