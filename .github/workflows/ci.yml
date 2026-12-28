@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: Contracts (Foundry)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
+      - name: Install Foundry dependencies
+        run: |
+          if forge install --help | grep -q -- '--no-git'; then
+            forge install foundry-rs/forge-std@v1.18.0 openzeppelin/openzeppelin-contracts@v5.1.0 --no-git
+          else
+            forge install foundry-rs/forge-std@v1.18.0 openzeppelin/openzeppelin-contracts@v5.1.0 --no-commit
+          fi
+
+      - name: Build contracts
+        run: forge build --force
+
+      - name: Lint contracts
+        run: forge lint
+
+      - name: Test contracts
+        run: forge test
+
+  ai-auditor:
+    name: AI Auditor (pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-auditor
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: ai-auditor/requirements.txt
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run pytest
+        run: pytest
+
+  dashboard:
+    name: Dashboard (Node)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Build dashboard
+        run: npm run build
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
