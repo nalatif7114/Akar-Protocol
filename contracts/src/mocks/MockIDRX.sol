@@ -5,7 +5,7 @@ import { ERC20 } from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
 
 /// @title MockIDRX
-/// @notice Settlement token for the BakauVault MVP. Test/demo only: 6 decimals and an owner-gated mint.
+/// @notice Settlement token for the Akar Protocol MVP. Test/demo only: 6 decimals and an owner-gated mint.
 /// @dev Production IDRX decimals must be verified before integration; do not deploy this mock on mainnet.
 contract MockIDRX is ERC20, Ownable {
     /// @param initialOwner Account allowed to mint (demo faucet / test setup).

@@ -13,7 +13,7 @@ import { ImpactRegistry1155 } from "../../src/ImpactRegistry1155.sol";
 import { IImpactRegistry1155 } from "../../src/interfaces/IImpactRegistry1155.sol";
 
 /// @title AkarProtocolHandler
-/// @notice Stateful invariant handler that drives the full BakauVault protocol through fixed actors.
+/// @notice Stateful invariant handler that drives the full Akar Protocol through fixed actors.
 contract AkarProtocolHandler is StdUtils {
     Vm private constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
 

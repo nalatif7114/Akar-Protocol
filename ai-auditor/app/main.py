@@ -231,7 +231,7 @@ def create_app(
     app = FastAPI(
         title="Akar-Protocol AI Auditor & Geo Oracle",
         version="0.1.0",
-        description="LPJ pre-audit heuristic engine and MVP geo attestation signer for BakauVault.",
+        description="LPJ pre-audit heuristic engine and MVP geo attestation signer for Akar Protocol.",
     )
     app.add_middleware(
         CORSMiddleware,

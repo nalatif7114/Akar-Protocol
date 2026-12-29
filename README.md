@@ -194,7 +194,8 @@ Latest verified suite results:
 - `GreenCSRVault.t.sol`: 68 passed
 - `ImpactRegistry1155.t.sol`: 27 passed
 - `DeployScript.t.sol`: 4 passed
-- `VaultInvariant.t.sol`: 5 invariants (128 runs, 8,192 calls, 0 reverts)
+- `VaultInvariant.t.sol`: 1 suite test covering 5 invariant functions (128 runs, 8,192 calls, 0 reverts)
+- Full `forge test`: 6 suites, 163 tests passed, 0 failed, 0 skipped
 - `forge lint`: clean; `semgrep --config auto contracts/`: 0 findings
 
 Backend (`ai-auditor/`):

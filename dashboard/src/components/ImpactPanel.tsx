@@ -368,7 +368,7 @@ export function ImpactPanel({
 
   const mintDisabledReason = ((): string | null => {
     if (!appConfig.addresses.registry) return "VITE_IMPACT_REGISTRY_1155_ADDRESS belum diatur.";
-    if (!appConfig.addresses.vault) return "VITE_GREEN_CSRV_VAULT_ADDRESS belum diatur.";
+    if (!appConfig.addresses.vault) return "VITE_GREEN_CSR_VAULT_ADDRESS belum diatur.";
     if (walletReason) return walletReason;
     if (parsedProgramId === null || parsedVintageYear === null) {
       return "Isi Program ID dan Vintage Year yang valid (>= 1).";

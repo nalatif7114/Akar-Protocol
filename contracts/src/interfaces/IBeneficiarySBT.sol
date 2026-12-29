@@ -17,7 +17,7 @@ interface IERC5192 {
 }
 
 /// @title IBeneficiarySBT
-/// @notice Interface for the non-transferable beneficiary identity token of BakauVault.
+/// @notice Interface for the non-transferable beneficiary identity token of Akar Protocol.
 interface IBeneficiarySBT is IERC5192 {
     /// @notice Thrown when a transfer or approval is attempted on a soulbound token.
     error SoulboundNonTransferable();

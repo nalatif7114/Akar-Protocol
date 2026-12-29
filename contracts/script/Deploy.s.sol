@@ -198,7 +198,7 @@ contract Deploy is Script {
         _log("MOCK_IDRX_ADDRESS", vm.toString(d.token));
         _log("BENEFICIARY_SBT_ADDRESS", vm.toString(d.sbt));
         _log("ATTESTATION_GATE_ADDRESS", vm.toString(d.gate));
-        _log("GREEN_CSRV_VAULT_ADDRESS", vm.toString(d.vault));
+        _log("GREEN_CSR_VAULT_ADDRESS", vm.toString(d.vault));
         _log("IMPACT_REGISTRY_1155_ADDRESS", vm.toString(d.registry));
         _log("SEED_DEMO", seedDemo ? "true" : "false");
     }

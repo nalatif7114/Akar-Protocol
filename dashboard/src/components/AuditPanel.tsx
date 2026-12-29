@@ -254,7 +254,7 @@ export function AuditPanel({
       return `Pindah ke jaringan ${appConfig.network.name} (${appConfig.chainId}) terlebih dahulu.`;
     }
     if (!appConfig.addresses.vault) {
-      return "VITE_GREEN_CSRV_VAULT_ADDRESS belum diatur di dashboard/.env.";
+      return "VITE_GREEN_CSR_VAULT_ADDRESS belum diatur di dashboard/.env.";
     }
     return null;
   })();
@@ -275,7 +275,7 @@ export function AuditPanel({
       return;
     }
     if (!appConfig.addresses.vault) {
-      setSubmitError("VITE_GREEN_CSRV_VAULT_ADDRESS belum diatur di dashboard/.env.");
+      setSubmitError("VITE_GREEN_CSR_VAULT_ADDRESS belum diatur di dashboard/.env.");
       return;
     }
 

@@ -742,7 +742,7 @@ export function EscrowPanel({
       return;
     }
     if (!appConfig.addresses.vault) {
-      setProgramsError("VITE_GREEN_CSRV_VAULT_ADDRESS belum diatur.");
+      setProgramsError("VITE_GREEN_CSR_VAULT_ADDRESS belum diatur.");
       return;
     }
     setManualLoading(true);
@@ -790,7 +790,7 @@ export function EscrowPanel({
     >
       {!appConfig.addresses.vault ? (
         <Notice tone="amber">
-          Preview mode: <code>VITE_GREEN_CSRV_VAULT_ADDRESS</code> belum diatur. Form create program dan
+          Preview mode: <code>VITE_GREEN_CSR_VAULT_ADDRESS</code> belum diatur. Form create program dan
           daftar milestone tetap ditampilkan, tetapi transaksi on-chain dinonaktifkan.
         </Notice>
       ) : null}

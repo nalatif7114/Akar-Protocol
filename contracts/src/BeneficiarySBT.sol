@@ -6,7 +6,7 @@ import { AccessControl } from "@openzeppelin/contracts/access/AccessControl.sol"
 import { IBeneficiarySBT, IERC5192 } from "./interfaces/IBeneficiarySBT.sol";
 
 /// @title BeneficiarySBT
-/// @notice Non-transferable beneficiary identity (ERC-721 + ERC-5192 style) for BakauVault.
+/// @notice Non-transferable beneficiary identity (ERC-721 + ERC-5192 style) for Akar Protocol.
 /// @dev Maximum one active SBT per account. Transfers and approvals are permanently disabled;
 ///      tokens can only be minted (from address(0)) or revoked/burned (to address(0)).
 contract BeneficiarySBT is ERC721, AccessControl, IBeneficiarySBT {
@@ -22,7 +22,7 @@ contract BeneficiarySBT is ERC721, AccessControl, IBeneficiarySBT {
         _;
     }
 
-    constructor(address admin) ERC721("BakauVault Beneficiary SBT", "BVBSBT") {
+    constructor(address admin) ERC721("Akar Verified Beneficiary", "AKAR-SBT") {
         _grantRole(DEFAULT_ADMIN_ROLE, admin);
     }
 
