@@ -1,5 +1,7 @@
 # Akar Protocol
 
+[![CI](https://github.com/nalatif7114/Akar-Protocol/actions/workflows/ci.yml/badge.svg)](https://github.com/nalatif7114/Akar-Protocol/actions/workflows/ci.yml)
+
 Akar Protocol is a conditional CSR and mangrove rehabilitation escrow vault built with Solidity, Foundry, FastAPI, and React/Vite for Base Sepolia (`84532`) and local Anvil (`31337`).
 
 Most corporate CSR and conservation programs in Indonesia run into the same four operational problems: inflated or fabricated expense reports (LPJ), funds sitting idle when a project stalls, the same land parcel being counted twice, and greenwashing when planted mangroves burn or die after impact certificates are already issued. This repository puts those controls into separate on-chain and off-chain boundaries instead of relying on a single admin dashboard.
@@ -18,10 +20,37 @@ Most corporate CSR and conservation programs in Indonesia run into the same four
 7. Once the final milestone is paid, `ISSUER_ROLE` can mint an ERC-1155 impact certificate in `ImpactRegistry1155` using a satellite `GeoAttestation` tied to a unique `parcelRoot`.
 8. Later, anyone can submit a newer `GeoAttestation` showing vegetation drop (`ndviBps < freezeNdviThreshold`) or excess fire hotspots (`hotspotCount > maxHotspots`) to freeze the certificate. Frozen certificates cannot be transferred or retired.
 
+```mermaid
+flowchart LR
+    S["Sponsor"] -->|"createProgram (MockIDRX)"| V["GreenCSRVault"]
+    B["Beneficiary (SBT)"] -->|"submitMilestone"| V
+    AI["ai-auditor (FastAPI :8001)"] -->|"EIP-712 LpjAttestation"| B
+    V -->|"verify & consume nonce"| G["AttestationGate (AkarProtocolGate v1)"]
+
+    V -->|"riskScore <= 30"| CW1["Normal ChallengeWindow"]
+    V -->|"riskScore 31..70"| CW2["Extended Window + REVIEWER_ROLE"]
+    V -->|"riskScore > 70 (no bond)"| D["Disputed"]
+
+    C["Anyone"] -->|"challengeMilestone + bond"| D
+    R["REVIEWER_ROLE"] -->|"resolveDispute"| D
+    D -->|"slashed bond"| T["Treasury"]
+    D -->|"upheld (refund if bonded)"| C
+    CW1 -->|"finalizeAndPay"| B
+    CW2 -->|"finalizeAndPay (approved)"| B
+    V -->|"clawbackExpired"| S
+
+    V -.->|"isFinalMilestonePaid"| I["ImpactRegistry1155"]
+    GEO["Geo Oracle"] -->|"EIP-712 GeoAttestation"| I
+    I -->|"consume nonce"| G
+    I -->|"mint (unique parcelRoot)"| S
+    C -->|"reportAnomalyAndFreeze"| I
+```
+
 ## Repository layout
 
 ```text
 Akar-Protocol/
+├── .github/workflows/ci.yml
 ├── contracts/
 │   ├── src/
 │   │   ├── interfaces/
@@ -47,13 +76,16 @@ Akar-Protocol/
 │   ├── requirements.txt
 │   ├── requirements-ml.txt
 │   └── .env.example
-└── dashboard/
-    ├── src/
-    │   ├── components/
-    │   ├── hooks/
-    │   └── lib/
-    ├── vite.config.ts
-    └── .env.example
+├── dashboard/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   └── lib/
+│   ├── vite.config.ts
+│   └── .env.example
+├── README.md
+├── SECURITY.md
+└── LICENSE
 ```
 
 ## Contracts overview
@@ -224,6 +256,8 @@ Latest result: typecheck exit 0, Vite production build succeeded (non-fatal chun
 - Satellite data comes from simulated presets (`healthy`, `degraded`, `fire_hotspot`) rather than a live remote-sensing pipeline.
 - Contracts are intentionally non-upgradeable for simplicity in this MVP.
 - Public Base Sepolia deployment addresses are not yet published; local Anvil deployment simulation (`chainId 31337`) is verified via `Deploy.s.sol`.
+
+For the role matrix, key-compromise impact, and known trust assumptions, see [SECURITY.md](SECURITY.md).
 
 ## License
 
