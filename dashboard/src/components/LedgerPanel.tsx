@@ -1,15 +1,4 @@
-import {
-  ArrowDownToLine,
-  Flame,
-  Landmark,
-  Link2,
-  Lock,
-  RefreshCw,
-  RotateCcw,
-  Scale,
-  Send,
-  Wallet,
-} from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { appConfig } from "../config";
@@ -110,147 +99,107 @@ export function LedgerPanel({
       ? metrics.totalDeposited === metrics.totalPaid + metrics.totalEscrowed + metrics.totalClawedBack
       : null;
 
+  const statusLabel =
+    invariantOk === true ? "Balanced" : invariantOk === false ? "Mismatch" : "Awaiting RPC";
+  const statusTone = invariantOk === true ? "emerald" : invariantOk === false ? "rose" : "neutral";
+
   const display = (value: bigint | undefined): string => {
     if (!appConfig.addresses.vault) return "—";
     if (value === undefined) return loading ? "…" : "—";
     return formatIDRX(value);
   };
 
-  const cards = [
-    {
-      label: "Total Deposited",
-      value: metrics?.totalDeposited,
-      icon: <ArrowDownToLine size={15} />,
-      sub: "Dana masuk escrow",
-    },
-    {
-      label: "Total Paid",
-      value: metrics?.totalPaid,
-      icon: <Send size={15} />,
-      sub: "Dibayar ke beneficiary",
-    },
-    {
-      label: "Total Escrowed",
-      value: metrics?.totalEscrowed,
-      icon: <Lock size={15} />,
-      sub: "Masih tertahan di vault",
-    },
-    {
-      label: "Total Clawed Back",
-      value: metrics?.totalClawedBack,
-      icon: <RotateCcw size={15} />,
-      sub: "Dikembalikan ke sponsor",
-    },
-    {
-      label: "Total Active Bonds",
-      value: metrics?.totalActiveBonds,
-      icon: <Link2 size={15} />,
-      sub: "Bond sengketa aktif (terpisah)",
-    },
-    {
-      label: "Total Slashed Bonds",
-      value: metrics?.totalSlashedBonds,
-      icon: <Flame size={15} />,
-      sub: "Bond disita ke treasury",
-    },
+  const escrowCards = [
+    { label: "Deposited", value: metrics?.totalDeposited },
+    { label: "Paid", value: metrics?.totalPaid },
+    { label: "Escrowed", value: metrics?.totalEscrowed },
+    { label: "Clawed Back", value: metrics?.totalClawedBack },
+  ];
+
+  const bondCards = [
+    { label: "Active Bonds", value: metrics?.totalActiveBonds },
+    { label: "Slashed Bonds", value: metrics?.totalSlashedBonds },
   ];
 
   return (
     <Panel
-      icon={<Scale size={19} />}
-      eyebrow="Accounting Ledger"
-      title="Accounting Ledger & Invariant"
-      description="Pembacaan langsung getter GreenCSRVault. Escrow dan challenge bond dicatat terpisah."
+      title="Accounting Ledger"
+      description="Escrow and challenge bond balances."
       actions={
         <>
           {!appConfig.addresses.vault ? (
-            <Badge tone="neutral">Preview · vault belum diatur</Badge>
-          ) : invariantOk === true ? (
-            <Badge tone="emerald" dot>
-              Invariant Terpenuhi
-            </Badge>
-          ) : invariantOk === false ? (
-            <Badge tone="rose" dot>
-              Invariant Gagal
-            </Badge>
-          ) : loading ? (
-            <Badge tone="neutral">
-              <Spinner size={11} /> Memuat on-chain
-            </Badge>
-          ) : (
-            <Badge tone="neutral">Belum ada data</Badge>
-          )}
+            <Badge tone="neutral">Preview · vault not set</Badge>
+          ) : null}
           <button
             type="button"
             className="btn btn-secondary btn-sm"
             onClick={() => setLocalRefresh((value) => value + 1)}
             disabled={loading || !appConfig.addresses.vault}
           >
-            {loading ? <Spinner size={12} /> : <RefreshCw size={12} />}
+            {loading ? <Spinner size={12} /> : <RefreshCw size={14} />}
             Refresh
           </button>
         </>
       }
     >
-      {error ? (
-        <Notice tone="rose">
-          Gagal membaca ledger on-chain: {error}
-        </Notice>
-      ) : null}
+      {error ? <Notice tone="rose">Failed to read on-chain ledger: {error}</Notice> : null}
 
-      <div className="stat-grid">
-        {cards.map((card) => (
-          <div className="stat-card" key={card.label}>
-            <div className="stat-head">
-              <span className="stat-icon" aria-hidden="true">
-                {card.icon}
-              </span>
-              <span>{card.label}</span>
-            </div>
-            <div className="stat-value">{display(card.value)}</div>
-            <div className="stat-sub">{card.sub}</div>
+      <div className="metric-groups">
+        <div className="metric-group">
+          <div className="metric-group-label">Escrow</div>
+          <div className="stat-grid">
+            {escrowCards.map((card) => (
+              <div className="stat-card" key={card.label}>
+                <div className="stat-head">{card.label}</div>
+                <div className="stat-value">{display(card.value)}</div>
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
+
+        <div className="metric-group">
+          <div className="metric-group-label">Challenge Bonds</div>
+          <div className="stat-grid stat-grid-2">
+            {bondCards.map((card) => (
+              <div className="stat-card" key={card.label}>
+                <div className="stat-head">{card.label}</div>
+                <div className="stat-value">{display(card.value)}</div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="invariant-box">
         <div className="invariant-formula">
-          <Landmark size={14} />
           <span>
-            <strong>Deposited</strong> == <strong>Paid</strong> + <strong>Escrowed</strong> +{" "}
-            <strong>ClawedBack</strong>
+            <strong>Deposited</strong> = <strong>Paid</strong> + <strong>Escrowed</strong> +{" "}
+            <strong>Clawed Back</strong>
           </span>
         </div>
         <div className="invariant-status">
-          {invariantOk === true ? (
-            <Badge tone="emerald" dot>
-              Conservation check OK
-            </Badge>
-          ) : invariantOk === false ? (
-            <Badge tone="rose" dot>
-              Selisih terdeteksi
-            </Badge>
-          ) : (
-            <Badge tone="neutral">Menunggu data</Badge>
-          )}
+          <Badge tone={statusTone} dot>
+            {statusLabel}
+          </Badge>
         </div>
       </div>
 
       <div className="ledger-footer">
         <span className="wallet-balance">
-          <Wallet size={13} />
           {!appConfig.addresses.token
-            ? "Env MockIDRX belum diatur."
+            ? "MockIDRX address not configured."
             : !wallet.account
-              ? "Hubungkan wallet untuk melihat saldo IDRX."
+              ? "Connect a wallet to view IDRX balance."
               : tokenBalance !== null
-                ? `Saldo wallet: ${formatIDRX(tokenBalance)}`
-                : "Saldo wallet IDRX belum terbaca."}
+                ? `Wallet balance: ${formatIDRX(tokenBalance)}`
+                : "Unable to read IDRX balance."}
         </span>
         <span className="updated-at">
-          {updatedAt ? `Diperbarui ${new Date(updatedAt).toLocaleTimeString("id-ID")}` : "Belum diperbarui"}
+          {updatedAt
+            ? `Updated ${new Date(updatedAt).toLocaleTimeString("en-GB")}`
+            : "Not updated yet"}
           {" · "}
-          Bonds tidak dicampur ke accounting escrow.
+          Bonds are tracked separately from escrow.
         </span>
       </div>
     </Panel>

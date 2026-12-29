@@ -28,7 +28,7 @@ export function getReadProvider(): JsonRpcProvider {
 
 function requireAddress(address: string | null, envKey: string): string {
   if (!address) {
-    throw new Error(`Konfigurasi ${envKey} belum diatur atau tidak valid.`);
+    throw new Error(`${envKey} is not configured or is invalid.`);
   }
   return address;
 }

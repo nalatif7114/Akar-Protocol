@@ -1,15 +1,4 @@
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Flame,
-  Landmark,
-  Leaf,
-  Recycle,
-  RefreshCw,
-  Satellite,
-  ShieldCheck,
-  TreePine,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import {
@@ -96,10 +85,10 @@ const GEO_PRESETS: Array<{
   label: string;
   detail: string;
 }> = [
-  { mode: "healthy", label: "Healthy", detail: "NDVI 7800 bps · 0 hotspot" },
-  { mode: "degraded", label: "Degraded", detail: "NDVI 4300 bps · 2 hotspot" },
-  { mode: "fire_hotspot", label: "Fire Hotspot", detail: "NDVI 2500 bps · 4 hotspot" },
-  { mode: "manual", label: "Manual", detail: "Input NDVI bps & hotspot manual" },
+  { mode: "healthy", label: "Healthy", detail: "NDVI 7800 bps · 0 hotspots" },
+  { mode: "degraded", label: "Degraded", detail: "NDVI 4300 bps · 2 hotspots" },
+  { mode: "fire_hotspot", label: "Fire Hotspot", detail: "NDVI 2500 bps · 4 hotspots" },
+  { mode: "manual", label: "Manual", detail: "Enter NDVI bps & hotspots" },
 ];
 
 export function ImpactPanel({
@@ -198,7 +187,7 @@ export function ImpactPanel({
     };
   }, [wallet.account, refreshSignal, localRefresh]);
 
-  // Read certificate state: getStatus(tokenId) FIRST, then getRecord only when status != None.
+  // Read certificate state: getStatus first, then getRecord only when status is not None.
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
@@ -296,10 +285,10 @@ export function ImpactPanel({
   }, [parsedProgramId, refreshSignal, localRefresh]);
 
   const walletReason = ((): string | null => {
-    if (!wallet.available) return "Wallet EVM tidak terdeteksi di browser.";
-    if (!wallet.account || !wallet.signer) return "Hubungkan wallet terlebih dahulu.";
+    if (!wallet.available) return "No EVM wallet detected.";
+    if (!wallet.account || !wallet.signer) return "Connect a wallet first.";
     if (!wallet.isCorrectChain) {
-      return `Pindah ke jaringan ${appConfig.network.name} (${appConfig.chainId}) terlebih dahulu.`;
+      return `Switch to ${appConfig.network.name} (${appConfig.chainId}) first.`;
     }
     return null;
   })();
@@ -309,12 +298,12 @@ export function ImpactPanel({
   const buildGeoPayload = (): GeoOracleRequest => {
     const pid = parseSafeIntegerInput(programId, "Program ID", { min: 1 });
     const parsedNonce = parseSafeIntegerInput(nonce, "Nonce", { min: 0 });
-    const deadline = parseSafeIntegerInput(deadlineSeconds, "Deadline (detik)", {
+    const deadline = parseSafeIntegerInput(deadlineSeconds, "Deadline (s)", {
       min: 1,
       max: 31_536_000,
     });
     const parcel = parcelId.trim();
-    if (!parcel) throw new Error("Parcel ID wajib diisi.");
+    if (!parcel) throw new Error("Parcel ID is required.");
 
     const base = {
       programId: pid,
@@ -373,85 +362,85 @@ export function ImpactPanel({
   const progressPercent = Math.min(100, Math.max(0, retiredBps / 100));
 
   const mintDisabledReason = ((): string | null => {
-    if (!appConfig.addresses.registry) return "VITE_IMPACT_REGISTRY_1155_ADDRESS belum diatur.";
-    if (!appConfig.addresses.vault) return "VITE_GREEN_CSR_VAULT_ADDRESS belum diatur.";
+    if (!appConfig.addresses.registry) return "Registry address is not configured in dashboard/.env.";
+    if (!appConfig.addresses.vault) return "Vault address is not configured in dashboard/.env.";
     if (walletReason) return walletReason;
     if (parsedProgramId === null || parsedVintageYear === null) {
-      return "Isi Program ID dan Vintage Year yang valid (>= 1).";
+      return "Enter a valid Program ID and Vintage Year (>= 1).";
     }
     if (tryParseSafeInteger(amount, 1) === null) {
-      return "Amount sertifikat harus bilangan bulat >= 1.";
+      return "Certificate amount must be an integer >= 1.";
     }
-    if (!isIssuerRole) return "Wallet ini tidak memiliki ISSUER_ROLE pada ImpactRegistry1155.";
-    if (finalMilestonePaid !== true) return "Final milestone program belum berstatus Paid.";
+    if (!isIssuerRole) return "Wallet lacks ISSUER_ROLE on ImpactRegistry1155.";
+    if (finalMilestonePaid !== true) return "The program's final milestone is not Paid.";
     if (!geoResult || !geoSignature) {
       if (geoResult && !geoResult.signed) {
-        return `Geo attestation unsigned: ${geoResult.signingSkippedReason ?? "backend belum menandatangani."}`;
+        return `Geo attestation is unsigned: ${geoResult.signingSkippedReason ?? "backend did not sign."}`;
       }
-      return "Buat geo attestation bertanda tangan terlebih dahulu.";
+      return "Request a signed geo attestation first.";
     }
-    if (geoProgramMismatch) return "Program ID geo attestation tidak cocok dengan form.";
-    if (certLoading) return "Memuat status sertifikat...";
-    if (certError) return "Status sertifikat gagal dibaca; periksa RPC.";
-    if (!certificate) return "Status sertifikat belum siap.";
+    if (geoProgramMismatch) return "Geo attestation Program ID does not match the form.";
+    if (certLoading) return "Loading certificate status...";
+    if (certError) return "Certificate status failed to load; check RPC.";
+    if (!certificate) return "Certificate status is not ready.";
     if (certificate.status !== 0) {
-      return `Sertifikat sudah ada dengan status ${certificateStatusLabel(certificate.status)}.`;
+      return `Certificate already exists with status ${certificateStatusLabel(certificate.status)}.`;
     }
     return null;
   })();
 
   const freezeDisabledReason = ((): string | null => {
-    if (!appConfig.addresses.registry) return "VITE_IMPACT_REGISTRY_1155_ADDRESS belum diatur.";
+    if (!appConfig.addresses.registry) return "Registry address is not configured in dashboard/.env.";
     if (walletReason) return walletReason;
     if (!geoResult || !geoSignature) {
       if (geoResult && !geoResult.signed) {
-        return `Geo attestation unsigned: ${geoResult.signingSkippedReason ?? "backend belum menandatangani."}`;
+        return `Geo attestation is unsigned: ${geoResult.signingSkippedReason ?? "backend did not sign."}`;
       }
-      return "Buat geo attestation (disarankan skenario Fire Hotspot) terlebih dahulu.";
+      return "Request a signed geo attestation first.";
     }
-    if (geoProgramMismatch) return "Program ID geo attestation tidak cocok dengan form.";
-    if (certLoading) return "Memuat status sertifikat...";
-    if (certError) return "Status sertifikat gagal dibaca; periksa RPC.";
-    if (!certificate) return "Status sertifikat belum siap.";
+    if (geoProgramMismatch) return "Geo attestation Program ID does not match the form.";
+    if (certLoading) return "Loading certificate status...";
+    if (certError) return "Certificate status failed to load; check RPC.";
+    if (!certificate) return "Certificate status is not ready.";
     if (certificate.status !== 1) {
-      if (certificate.status === 0) return "Sertifikat belum ada (None).";
-      if (certificate.status === 2) return "Sertifikat sudah Frozen.";
-      return "Sertifikat sudah Retired.";
+      if (certificate.status === 0) return "Certificate does not exist (None).";
+      if (certificate.status === 2) return "Certificate is already Frozen.";
+      return "Certificate is already Retired.";
     }
-    if (!record) return "Record sertifikat belum terbaca.";
+    if (!record) return "Certificate record is not loaded.";
     if (
       geoAttestation &&
       geoAttestation.parcelRoot.toLowerCase() !== record.parcelRoot.toLowerCase()
     ) {
-      return "Parcel root geo attestation tidak sama dengan parcel root sertifikat.";
+      return "Geo attestation parcel root does not match the certificate.";
     }
     if (geoAttestation && geoAttestation.observedAt <= Number(record.lastObservedAt)) {
-      return "observedAt harus lebih baru dari lastObservedAt sertifikat.";
+      return "observedAt must be newer than the certificate's lastObservedAt.";
     }
     if (thresholds && geoAttestation) {
       const anomaly =
         geoAttestation.ndviBps < thresholds.freezeNdviThreshold ||
         geoAttestation.hotspotCount > thresholds.maxHotspots;
       if (!anomaly) {
-        return `Tidak ada anomali: butuh ndviBps < ${thresholds.freezeNdviThreshold} atau hotspotCount > ${thresholds.maxHotspots}. Coba skenario Fire Hotspot.`;
+        return `No anomaly detected: require ndviBps < ${thresholds.freezeNdviThreshold} or hotspotCount > ${thresholds.maxHotspots}. Try the Fire Hotspot scenario.`;
       }
     }
     return null;
   })();
 
   const retireDisabledReason = ((): string | null => {
-    if (!appConfig.addresses.registry) return "VITE_IMPACT_REGISTRY_1155_ADDRESS belum diatur.";
+    if (!appConfig.addresses.registry) return "Registry address is not configured in dashboard/.env.";
     if (walletReason) return walletReason;
-    if (certLoading) return "Memuat status sertifikat...";
-    if (certError) return "Status sertifikat gagal dibaca; periksa RPC.";
-    if (!certificate) return "Status sertifikat belum siap.";
-    if (certificate.status === 2) return "Sertifikat Frozen terkunci dan tidak dapat di-retire.";
-    if (certificate.status === 3) return "Sertifikat sudah Retired penuh.";
-    if (certificate.status !== 1) return "Sertifikat belum ada (None).";
+    if (certLoading) return "Loading certificate status...";
+    if (certError) return "Certificate status failed to load; check RPC.";
+    if (!certificate) return "Certificate status is not ready.";
+    if (certificate.status === 2) return "Certificate is Frozen and cannot be retired.";
+    if (certificate.status === 3) return "Certificate is already fully Retired.";
+    if (certificate.status !== 1) return "Certificate does not exist (None).";
     const retireValue = tryParseSafeInteger(retireAmount, 1);
-    if (retireValue === null) return "Jumlah retire harus bilangan bulat >= 1.";
+    if (retireValue === null) return "Retire amount must be an integer >= 1.";
     if (BigInt(retireValue) > certificate.balance) {
-      return `Jumlah retire melebihi saldo wallet (${formatUnits(certificate.balance)} unit).`;
+      return `Retire amount exceeds wallet balance (${formatUnits(certificate.balance)} units).`;
     }
     return null;
   })();
@@ -494,9 +483,9 @@ export function ImpactPanel({
       );
       await tx.wait();
       setActionSuccess(
-        `Sertifikat dampak berhasil di-mint: program #${pid}, vintage ${vintage}, ${formatUnits(
+        `Impact certificate minted: program #${pid}, vintage ${vintage}, ${formatUnits(
           BigInt(mintAmount),
-        )} unit.`,
+        )} units.`,
       );
       setLocalRefresh((value) => value + 1);
       onChainChange();
@@ -523,7 +512,7 @@ export function ImpactPanel({
       const tx = await registry.reportAnomalyAndFreeze(certificate.tokenId, tuple, geoSignature);
       await tx.wait();
       setActionSuccess(
-        `Anomali dilaporkan; sertifikat token #${certificate.tokenId.toString()} dibekukan (Frozen).`,
+        `Anomaly reported; certificate token #${certificate.tokenId.toString()} is now Frozen.`,
       );
       setLocalRefresh((value) => value + 1);
       onChainChange();
@@ -544,13 +533,11 @@ export function ImpactPanel({
     if (!wallet.signer || !certificate) return;
     setActionKey("retire");
     try {
-      const retireValue = parseSafeIntegerInput(retireAmount, "Jumlah retire", { min: 1 });
+      const retireValue = parseSafeIntegerInput(retireAmount, "Retire amount", { min: 1 });
       const registry = getRegistryContract(wallet.signer);
       const tx = await registry.retire(certificate.tokenId, BigInt(retireValue));
       await tx.wait();
-      setActionSuccess(
-        `Sebanyak ${formatUnits(BigInt(retireValue))} unit sertifikat berhasil di-retire.`,
-      );
+      setActionSuccess(`Retired ${formatUnits(BigInt(retireValue))} certificate units.`);
       setLocalRefresh((value) => value + 1);
       onChainChange();
     } catch (retireError) {
@@ -572,25 +559,24 @@ export function ImpactPanel({
     certificate !== null && (certificate.status === 2 || certificate.status === 3);
 
   const actionDisabledReasons = [mintDisabledReason, freezeDisabledReason, retireDisabledReason];
-  const hasEnvActionBlock = actionDisabledReasons.some((reason) => reason?.includes("VITE_"));
-  const isEnvReason = (reason: string | null): boolean => Boolean(reason?.includes("VITE_"));
+  const isEnvReason = (reason: string | null): boolean =>
+    Boolean(reason?.includes("not configured"));
+  const hasEnvActionBlock = actionDisabledReasons.some(isEnvReason);
 
   return (
     <Panel
-      icon={<TreePine size={19} />}
-      eyebrow="Impact & MRV"
-      title="Impact Certificates & Satellite Oracle"
-      description="Sertifikat dampak ERC-1155 per program & vintage. Oracle geo menghasilkan attestation EIP-712 untuk mint, freeze anomali, dan retire."
+      title="Certificates & Geo Feed"
+      description="ERC-1155 impact certificates and satellite attestations."
       actions={
         <>
           {wallet.account ? (
-            <Badge tone={isIssuerRole ? "emerald" : "neutral"} title="ISSUER_ROLE pada ImpactRegistry1155">
-              <ShieldCheck size={11} /> {isIssuerRole ? "ISSUER_ROLE aktif" : "Tanpa ISSUER_ROLE"}
+            <Badge tone={isIssuerRole ? "emerald" : "neutral"} title="ISSUER_ROLE on ImpactRegistry1155">
+              {isIssuerRole ? "ISSUER_ROLE active" : "No ISSUER_ROLE"}
             </Badge>
           ) : null}
           {finalMilestonePaid !== null ? (
             <Badge tone={finalMilestonePaid ? "emerald" : "amber"}>
-              Final milestone {finalMilestonePaid ? "Paid" : "belum Paid"}
+              Final milestone {finalMilestonePaid ? "Paid" : "unpaid"}
             </Badge>
           ) : null}
           <button
@@ -598,7 +584,7 @@ export function ImpactPanel({
             className="btn btn-secondary btn-sm"
             onClick={() => onNavigate("escrow")}
           >
-            <Landmark size={12} /> Cek Escrow
+            Check Escrow
           </button>
           <button
             type="button"
@@ -606,8 +592,8 @@ export function ImpactPanel({
             onClick={() => setLocalRefresh((value) => value + 1)}
             disabled={certLoading || !appConfig.addresses.registry}
           >
-            {certLoading ? <Spinner size={12} /> : <RefreshCw size={12} />}
-            Refresh sertifikat
+            {certLoading ? <Spinner size={12} /> : <RefreshCw size={14} />}
+            Refresh
           </button>
         </>
       }
@@ -622,15 +608,15 @@ export function ImpactPanel({
       <div className="impact-grid">
         <div className="stack">
           <SubCard
-            title="Impact Certificate Explorer"
-            description="Token ID = uint256(keccak256(abi.encode(programId, vintageYear))). Status dibaca via getStatus lebih dulu; getRecord hanya dipanggil bila status bukan None."
+            title="Certificate Lookup"
+            description="Look up a certificate by program and vintage."
             actions={statusBadge}
           >
             <div className="form-grid cols-2">
               <label className="field">
                 <span className="field-label">Program ID</span>
                 <input
-                  className="input mono"
+                  className="input"
                   inputMode="numeric"
                   value={programId}
                   onChange={(event) => setProgramId(event.target.value)}
@@ -640,7 +626,7 @@ export function ImpactPanel({
               <label className="field">
                 <span className="field-label">Vintage Year</span>
                 <input
-                  className="input mono"
+                  className="input"
                   inputMode="numeric"
                   value={vintageYear}
                   onChange={(event) => setVintageYear(event.target.value)}
@@ -648,9 +634,21 @@ export function ImpactPanel({
                 />
               </label>
               <div className="field token-id-field">
-                <span className="field-label">Token ID</span>
+                <span
+                  className="field-label"
+                  title="Token ID = uint256(keccak256(abi.encode(programId, vintageYear)))"
+                >
+                  Token ID
+                </span>
                 <div className="token-id-box">
-                  <code className="token-id-pill" title={fullTokenId ?? undefined}>
+                  <code
+                    className="token-id-pill"
+                    title={
+                      fullTokenId !== null
+                        ? `${fullTokenId}\nToken ID = uint256(keccak256(abi.encode(programId, vintageYear)))`
+                        : undefined
+                    }
+                  >
                     {fullTokenId !== null ? shortenMiddle(fullTokenId, 10, 8) : "—"}
                   </code>
                   {fullTokenId !== null ? (
@@ -664,15 +662,15 @@ export function ImpactPanel({
 
             {certLoading && !certificate ? (
               <div className="loading-row">
-                <Spinner size={15} /> Membaca status sertifikat on-chain…
+                <Spinner size={15} /> Loading certificate status…
               </div>
             ) : null}
 
             {certificate && certificate.status === 0 ? (
-              <EmptyState icon={<Leaf size={20} />} title="Sertifikat belum di-mint (None)">
+              <EmptyState title="No certificate yet">
                 {appConfig.addresses.registry
-                  ? "getStatus(tokenId) mengembalikan None, sehingga getRecord(tokenId) tidak dipanggil. Selesaikan final milestone Paid lalu mint dengan geo attestation."
-                  : "Mode preview: isi alamat registry di dashboard/.env untuk membaca status on-chain."}
+                  ? "Certificate status is None. Complete the final milestone payment and mint with a geo attestation."
+                  : "Preview mode: add the registry address to dashboard/.env to read on-chain status."}
               </EmptyState>
             ) : null}
 
@@ -682,14 +680,14 @@ export function ImpactPanel({
                   <div className="progress-head">
                     <span>
                       <strong>Retired:</strong> {formatUnits(record.retiredAmount)} /{" "}
-                      {formatUnits(record.initialAmount)} unit
+                      {formatUnits(record.initialAmount)} units
                     </span>
-                    <span className="mono">{progressPercent.toFixed(2)}%</span>
+                    <span>{progressPercent.toFixed(2)}%</span>
                   </div>
                   <div
                     className="progress-track"
                     role="progressbar"
-                    aria-label="Rasio retired terhadap initial supply"
+                    aria-label="Retired share of initial supply"
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.round(progressPercent)}
@@ -700,8 +698,8 @@ export function ImpactPanel({
                     />
                   </div>
                   <div className="progress-foot">
-                    <span>Supply aktif saat ini: {formatUnits(certificate?.totalSupply ?? 0n)} unit</span>
-                    <span>Saldo wallet: {formatUnits(certificate?.balance ?? 0n)} unit</span>
+                    <span>Active supply: {formatUnits(certificate?.totalSupply ?? 0n)} units</span>
+                    <span>Wallet balance: {formatUnits(certificate?.balance ?? 0n)} units</span>
                   </div>
                 </div>
 
@@ -716,37 +714,37 @@ export function ImpactPanel({
                   </div>
                   <div className="meta-item">
                     <span>Program / Vintage</span>
-                    <strong className="mono">
+                    <strong>
                       #{record.programId.toString()} · {record.vintageYear.toString()}
                     </strong>
                   </div>
                   <div className="meta-item">
                     <span>Initial amount</span>
-                    <strong className="mono">{formatUnits(record.initialAmount)} unit</strong>
+                    <strong>{formatUnits(record.initialAmount)} units</strong>
                   </div>
                   <div className="meta-item">
                     <span>Retired amount</span>
-                    <strong className="mono">{formatUnits(record.retiredAmount)} unit</strong>
+                    <strong>{formatUnits(record.retiredAmount)} units</strong>
                   </div>
                   <div className="meta-item">
-                    <span>NDVI awal → terbaru</span>
-                    <strong className="mono">
+                    <span>NDVI (initial → latest)</span>
+                    <strong>
                       {record.initialNdviBps} → {record.latestNdviBps} bps
                     </strong>
                   </div>
                   <div className="meta-item">
-                    <span>Hotspot terbaru</span>
-                    <strong className="mono">{record.latestHotspotCount}</strong>
+                    <span>Latest hotspots</span>
+                    <strong>{record.latestHotspotCount}</strong>
                   </div>
                   <div className="meta-item">
-                    <span>Observasi terakhir</span>
+                    <span>Last observed</span>
                     <strong>{formatTimestamp(record.lastObservedAt)}</strong>
                   </div>
                   <div className="meta-item">
-                    <span>Threshold registry</span>
-                    <strong className="mono">
+                    <span>Registry thresholds</span>
+                    <strong>
                       {thresholds
-                        ? `min ${thresholds.minNdviBps} · freeze < ${thresholds.freezeNdviThreshold} · max ${thresholds.maxHotspots} hotspot`
+                        ? `min ${thresholds.minNdviBps} · freeze < ${thresholds.freezeNdviThreshold} · max ${thresholds.maxHotspots} hotspots`
                         : "—"}
                     </strong>
                   </div>
@@ -757,46 +755,41 @@ export function ImpactPanel({
 
             {certificate && certificate.status !== 0 && !record && !certLoading ? (
               <Notice tone="amber">
-                Status sertifikat {certificateStatusLabel(certificate.status)} tetapi record belum
-                terbaca. Tekan Refresh sertifikat.
+                Status is {certificateStatusLabel(certificate.status)} but the record is not loaded. Refresh to
+                retry.
               </Notice>
             ) : null}
 
             <div className="cert-footer">
               <span className="updated-at">
                 {certLoadedAt
-                  ? `Diperbarui ${new Date(certLoadedAt).toLocaleTimeString("id-ID")}`
-                  : "Belum diperbarui"}
-                {thresholds ? ` · min NDVI ${thresholds.minNdviBps} bps` : ""}
+                  ? `Updated ${new Date(certLoadedAt).toLocaleTimeString("en-GB")}`
+                  : "Not updated yet"}
               </span>
             </div>
           </SubCard>
 
-          <SubCard
-            title="Certificate Actions"
-            description="Mint butuh final milestone Paid + ISSUER_ROLE. Freeze permissionless (butuh geo anomaly attestation). Retire mengunci otomatis saat Frozen/Retired."
-          >
+          <SubCard title="Actions">
             {hasEnvActionBlock ? (
-              <p className="action-help action-hint" title="Lengkapi alamat kontrak di dashboard/.env.">
-                Preview: alamat kontrak belum diatur di banner atas.
+              <p
+                className="action-help action-hint"
+                title="Configure contract addresses in dashboard/.env."
+              >
+                Preview: contract addresses are not configured.
               </p>
             ) : null}
             <div className="impact-action-grid">
               <div className="impact-action">
                 <div className="impact-action-head">
-                  <strong>
-                    <Leaf size={14} /> Mint Impact Certificate
-                  </strong>
-                  <span className="action-help">Final milestone Paid + ISSUER_ROLE</span>
+                  <strong>Mint</strong>
+                  <span className="action-help action-requirement">
+                    Final milestone Paid · ISSUER_ROLE
+                  </span>
                 </div>
-                <p className="action-help">
-                  Gunakan geo attestation yang lolos batas registry (mis. skenario <strong>Healthy</strong>:
-                  NDVI 7800 bps, 0 hotspot) dan parcel yang belum diklaim.
-                </p>
                 <label className="field">
-                  <span className="field-label">Amount sertifikat (unit)</span>
+                  <span className="field-label">Amount (units)</span>
                   <input
-                    className="input mono"
+                    className="input"
                     inputMode="numeric"
                     value={amount}
                     onChange={(event) => setAmount(event.target.value)}
@@ -808,10 +801,10 @@ export function ImpactPanel({
                   className="btn btn-primary btn-block"
                   onClick={() => void handleMint()}
                   disabled={certificateBusy || mintDisabledReason !== null}
-                  title={mintDisabledReason ?? "Mint sertifikat ERC-1155"}
+                  title={mintDisabledReason ?? "Mint impact certificate"}
                 >
-                  {actionKey === "mint" ? <Spinner size={13} /> : <Leaf size={13} />}
-                  {actionKey === "mint" ? "Minting certificate..." : "Mint Impact Certificate"}
+                  {actionKey === "mint" ? <Spinner size={13} /> : null}
+                  {actionKey === "mint" ? "Minting..." : "Mint Certificate"}
                 </button>
                 {mintDisabledReason && !isEnvReason(mintDisabledReason) ? (
                   <p className="action-help action-hint" title={mintDisabledReason}>
@@ -822,24 +815,20 @@ export function ImpactPanel({
 
               <div className="impact-action">
                 <div className="impact-action-head">
-                  <strong>
-                    <Flame size={14} /> Report Anomaly &amp; Freeze
-                  </strong>
-                  <span className="action-help">Permissionless · status harus Active</span>
+                  <strong>Report Anomaly</strong>
+                  <span className="action-help action-requirement">
+                    Permissionless · Active only
+                  </span>
                 </div>
-                <p className="action-help">
-                  Menggunakan geo attestation terbaru yang bertanda tangan. Gunakan skenario{" "}
-                  <strong>Fire Hotspot</strong> (NDVI 2500, 4 hotspot) agar anomali terdeteksi.
-                </p>
                 <button
                   type="button"
                   className="btn btn-amber btn-block"
                   onClick={() => void handleFreeze()}
                   disabled={certificateBusy || freezeDisabledReason !== null}
-                  title={freezeDisabledReason ?? "Laporkan anomali dan bekukan sertifikat"}
+                  title={freezeDisabledReason ?? "Report anomaly and freeze certificate"}
                 >
-                  {actionKey === "freeze" ? <Spinner size={13} /> : <Flame size={13} />}
-                  {actionKey === "freeze" ? "Melaporkan anomali..." : "Report Anomaly & Freeze"}
+                  {actionKey === "freeze" ? <Spinner size={13} /> : null}
+                  {actionKey === "freeze" ? "Reporting anomaly..." : "Freeze Certificate"}
                 </button>
                 {freezeDisabledReason && !isEnvReason(freezeDisabledReason) ? (
                   <p className="action-help action-hint" title={freezeDisabledReason}>
@@ -850,23 +839,20 @@ export function ImpactPanel({
 
               <div className="impact-action">
                 <div className="impact-action-head">
-                  <strong>
-                    <Recycle size={14} /> Retire Certificate
-                  </strong>
-                  <span className="action-help">Auto-locked saat Frozen / Retired</span>
+                  <strong>Retire</strong>
+                  <span className="action-help action-requirement">
+                    Active · wallet balance
+                  </span>
                 </div>
                 <label className="field">
-                  <span className="field-label">
-                    Jumlah retire (unit) · saldo wallet:{" "}
-                    {certificate ? formatUnits(certificate.balance) : "—"}
-                  </span>
+                  <span className="field-label">Amount (units)</span>
                   <input
-                    className="input mono"
+                    className="input"
                     inputMode="numeric"
                     value={retireAmount}
                     onChange={(event) => setRetireAmount(event.target.value)}
                     disabled={certificateBusy || retireInputLocked}
-                    placeholder={retireInputLocked ? "Terkunci" : "100"}
+                    placeholder={retireInputLocked ? "Locked" : "100"}
                   />
                 </label>
                 <button
@@ -874,10 +860,10 @@ export function ImpactPanel({
                   className="btn btn-secondary btn-block"
                   onClick={() => void handleRetire()}
                   disabled={certificateBusy || retireDisabledReason !== null}
-                  title={retireDisabledReason ?? "Retire sertifikat milik wallet"}
+                  title={retireDisabledReason ?? "Retire certificate from connected wallet"}
                 >
-                  {actionKey === "retire" ? <Spinner size={13} /> : <Recycle size={13} />}
-                  {actionKey === "retire" ? "Retiring certificate..." : "Retire Certificate"}
+                  {actionKey === "retire" ? <Spinner size={13} /> : null}
+                  {actionKey === "retire" ? "Retiring..." : "Retire Certificate"}
                 </button>
                 {retireDisabledReason && !isEnvReason(retireDisabledReason) ? (
                   <p className="action-help action-hint" title={retireDisabledReason}>
@@ -891,10 +877,10 @@ export function ImpactPanel({
 
         <div className="stack">
           <SubCard
-            title="Satellite Oracle · POST /oracle/geo"
-            description="Pilih preset skenario atau isi NDVI bps dan hotspot manual. Backend mengembalikan attestation EIP-712 bertanda tangan untuk dipakai on-chain."
+            title="Geo Attestation"
+            description="Request a signed satellite attestation."
             actions={
-              <Badge tone="neutral" title="Endpoint FastAPI">
+              <Badge tone="neutral" title="FastAPI endpoint">
                 {appConfig.apiBaseUrl}
               </Badge>
             }
@@ -903,7 +889,7 @@ export function ImpactPanel({
               <label className="field">
                 <span className="field-label">Program ID</span>
                 <input
-                  className="input mono"
+                  className="input"
                   inputMode="numeric"
                   value={programId}
                   onChange={(event) => setProgramId(event.target.value)}
@@ -913,7 +899,7 @@ export function ImpactPanel({
               <label className="field grow">
                 <span className="field-label">Parcel ID</span>
                 <input
-                  className="input mono"
+                  className="input"
                   value={parcelId}
                   onChange={(event) => setParcelId(event.target.value)}
                   disabled={geoLoading}
@@ -923,7 +909,7 @@ export function ImpactPanel({
               <label className="field">
                 <span className="field-label">Nonce</span>
                 <input
-                  className="input mono"
+                  className="input"
                   inputMode="numeric"
                   value={nonce}
                   onChange={(event) => setNonce(event.target.value)}
@@ -934,11 +920,11 @@ export function ImpactPanel({
 
             <div className="field-group">
               <div className="field-group-head">
-                <span className="field-label">Skenario observasi</span>
+                <span className="field-label">Observation scenario</span>
                 <label className="inline-deadline">
-                  <span className="field-label">Deadline (detik)</span>
+                  <span className="field-label">Deadline (s)</span>
                   <input
-                    className="input mono"
+                    className="input"
                     inputMode="numeric"
                     value={deadlineSeconds}
                     onChange={(event) => setDeadlineSeconds(event.target.value)}
@@ -946,7 +932,7 @@ export function ImpactPanel({
                   />
                 </label>
               </div>
-              <div className="preset-grid" role="group" aria-label="Skenario geo oracle">
+              <div className="preset-grid" role="group" aria-label="Geo oracle scenario">
                 {GEO_PRESETS.map((preset) => (
                   <button
                     key={preset.mode}
@@ -966,9 +952,9 @@ export function ImpactPanel({
             {geoMode === "manual" ? (
               <div className="form-grid cols-2">
                 <label className="field">
-                  <span className="field-label">NDVI (bps, 0–10.000)</span>
+                  <span className="field-label">NDVI (bps, 0–10,000)</span>
                   <input
-                    className="input mono"
+                    className="input"
                     inputMode="numeric"
                     value={manualNdvi}
                     onChange={(event) => setManualNdvi(event.target.value)}
@@ -976,9 +962,9 @@ export function ImpactPanel({
                   />
                 </label>
                 <label className="field">
-                  <span className="field-label">Hotspot count (0–65.535)</span>
+                  <span className="field-label">Hotspot count (0–65,535)</span>
                   <input
-                    className="input mono"
+                    className="input"
                     inputMode="numeric"
                     value={manualHotspots}
                     onChange={(event) => setManualHotspots(event.target.value)}
@@ -991,8 +977,8 @@ export function ImpactPanel({
             {geoError ? <Notice tone="rose">{geoError}</Notice> : null}
             {geoProgramMismatch ? (
               <Notice tone="amber">
-                Geo attestation terakhir untuk program #{geoAttestation?.programId.toString()}, bukan #
-                {parsedProgramId ?? "?"}. Buat ulang attestation atau samakan Program ID.
+                Last geo attestation is for program #{geoAttestation?.programId.toString()}, not #
+                {parsedProgramId ?? "?"}. Request a new one or match Program ID.
               </Notice>
             ) : null}
 
@@ -1002,18 +988,14 @@ export function ImpactPanel({
               onClick={() => void handleRequestGeo()}
               disabled={geoLoading}
             >
-              {geoLoading ? <Spinner size={13} /> : <Satellite size={14} />}
-              {geoLoading ? "Meminta geo attestation..." : "Request Geo Attestation"}
+              {geoLoading ? <Spinner size={13} /> : null}
+              {geoLoading ? "Requesting attestation..." : "Request Geo Attestation"}
             </button>
-            <p className="action-help">
-              Memanggil FastAPI <code>POST /oracle/geo</code> di {appConfig.apiBaseUrl}. Panel ini tetap
-              berfungsi meskipun wallet belum terhubung.
-            </p>
           </SubCard>
 
           <SubCard
-            title="Geo Attestation Result"
-            description="Attestation siap dipakai untuk mintImpactCertificate atau reportAnomalyAndFreeze."
+            title="Attestation Output"
+            description="Signed payload for certificate actions."
             actions={
               geoResult ? (
                 <Badge tone={geoResult.signed ? "emerald" : "amber"} dot>
@@ -1024,22 +1006,20 @@ export function ImpactPanel({
           >
             {geoLoading ? (
               <div className="loading-row">
-                <Spinner size={16} /> Menghubungi oracle geo…
+                <Spinner size={16} /> Contacting geo oracle…
               </div>
             ) : !geoResult ? (
-              <EmptyState icon={<Satellite size={20} />} title="Belum ada geo attestation">
-                Pilih skenario di atas lalu tekan Request Geo Attestation. Hasilnya menampilkan
-                attestation, digest, signature, dan status signer backend.
+              <EmptyState title="No geo attestation yet">
+                Choose a scenario and request an attestation to see the signed output.
               </EmptyState>
             ) : (
               <>
                 {geoResult.signed ? (
                   <div className="signed-line">
-                    <ShieldCheck size={14} />
                     <span>
-                      Signed{geoResult.scenario ? ` · skenario ${geoResult.scenario}` : " · manual"}
+                      Signed{geoResult.scenario ? ` · scenario ${geoResult.scenario}` : " · manual"}
                     </span>
-                    {geoResult.signer ? <code className="mono">{geoResult.signer}</code> : null}
+                    {geoResult.signer ? <code>{geoResult.signer}</code> : null}
                   </div>
                 ) : (
                   <Notice tone="amber">
@@ -1047,7 +1027,7 @@ export function ImpactPanel({
                     <span>
                       <strong>Unsigned:</strong>{" "}
                       {geoResult.signingSkippedReason ??
-                        "Backend belum menandatangani attestation; mint/freeze membutuhkan signature."}
+                        "Backend did not sign the attestation; certificate actions require a signature."}
                     </span>
                   </Notice>
                 )}
@@ -1055,19 +1035,19 @@ export function ImpactPanel({
                 <div className="meta-grid">
                   <div className="meta-item">
                     <span>Program ID</span>
-                    <strong className="mono">{geoResult.attestation.programId}</strong>
+                    <strong>{geoResult.attestation.programId}</strong>
                   </div>
                   <div className="meta-item">
                     <span>NDVI</span>
-                    <strong className="mono">{geoResult.attestation.ndviBps} bps</strong>
+                    <strong>{geoResult.attestation.ndviBps} bps</strong>
                   </div>
                   <div className="meta-item">
-                    <span>Hotspot count</span>
-                    <strong className="mono">{geoResult.attestation.hotspotCount}</strong>
+                    <span>Hotspots</span>
+                    <strong>{geoResult.attestation.hotspotCount}</strong>
                   </div>
                   <div className="meta-item">
                     <span>Nonce</span>
-                    <strong className="mono">{geoResult.attestation.nonce}</strong>
+                    <strong>{geoResult.attestation.nonce}</strong>
                   </div>
                   <div className="meta-item">
                     <span>Observed at</span>
@@ -1084,7 +1064,7 @@ export function ImpactPanel({
                 <HashLine
                   label="Signature (65-byte hex)"
                   value={geoResult.signature}
-                  emptyText="Unsigned — belum ada signature dari backend"
+                  emptyText="Unsigned — no signature from backend"
                 />
                 <HashLine label="Signer" value={geoResult.signer} />
               </>

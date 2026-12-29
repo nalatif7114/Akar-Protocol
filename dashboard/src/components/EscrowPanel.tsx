@@ -1,18 +1,4 @@
-import {
-  CheckCircle2,
-  Clock,
-  FileText,
-  Landmark,
-  Lock,
-  RefreshCw,
-  RotateCcw,
-  Scale,
-  Send,
-  ShieldAlert,
-  ShieldCheck,
-  TreePine,
-  XCircle,
-} from "lucide-react";
+import { ArrowRight, RefreshCw } from "lucide-react";
 import { ZeroAddress, type Signer } from "ethers";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
@@ -35,6 +21,7 @@ import {
   formatTimestamp,
   parseSafeIntegerInput,
   riskTierForScore,
+  riskTierLabel,
   riskTierTone,
   shortenAddress,
   shortenHash,
@@ -154,7 +141,7 @@ function MilestoneCard({
   const statusLabel = ["Pending", "ChallengeWindow", "Disputed", "Approved", "Paid", "Rejected", "ClawedBack"][
     m.status
   ] ?? `Unknown(${m.status})`;
-  const statusTone = (["neutral", "amber", "amber", "sky", "emerald", "rose", "neutral"] as const)[
+  const statusTone = (["neutral", "amber", "amber", "emerald", "emerald", "rose", "neutral"] as const)[
     m.status
   ] ?? "neutral";
   const hasSubmission = m.reportHash !== ZERO_HASH && Boolean(m.reportHash);
@@ -174,7 +161,7 @@ function MilestoneCard({
           <span className="milestone-id">Milestone #{m.milestoneId}</span>
           {hasSubmission || m.riskScore > 0 ? (
             <Badge tone={riskTierTone(riskTier)}>
-              Risk {riskTier.toUpperCase()} · {m.riskScore}/100
+              {riskTierLabel(riskTier)} · {m.riskScore}/100
             </Badge>
           ) : null}
         </div>
@@ -185,8 +172,8 @@ function MilestoneCard({
 
       <div className="meta-grid">
         <div className="meta-item">
-          <span>Nominal escrow</span>
-          <strong className="mono">{formatIDRX(m.amount)}</strong>
+          <span>Escrow amount</span>
+          <strong>{formatIDRX(m.amount)}</strong>
         </div>
         <div className="meta-item">
           <span>Deadline</span>
@@ -229,7 +216,7 @@ function MilestoneCard({
             <span>Reviewer approval</span>
             <strong>
               <Badge tone={m.reviewerApproved ? "emerald" : "amber"}>
-                {m.reviewerApproved ? "Approved" : "Menunggu reviewer"}
+                {m.reviewerApproved ? "Approved" : "Pending reviewer"}
               </Badge>
             </strong>
           </div>
@@ -237,9 +224,14 @@ function MilestoneCard({
         {m.bondLocked > 0n || hasChallenger ? (
           <div className="meta-item">
             <span>Challenger bond</span>
-            <strong className="mono">
+            <strong>
               {formatIDRX(m.bondLocked)}
-              {hasChallenger ? ` · ${shortenAddress(m.challenger)}` : ""}
+              {hasChallenger ? (
+                <>
+                  {" · "}
+                  <code>{shortenAddress(m.challenger)}</code>
+                </>
+              ) : null}
             </strong>
           </div>
         ) : null}
@@ -254,12 +246,10 @@ function MilestoneCard({
               loading={actionKey === `clawback-${m.milestoneId}`}
               disabled={busy}
             >
-              <RotateCcw size={12} /> Clawback Expired ke Sponsor
+              Clawback to Sponsor
             </ActionButton>
           ) : (
-            <span className="action-help">
-              Menunggu submitMilestone dari beneficiary (gunakan signature LPJ dari panel AI di bawah).
-            </span>
+            <span className="action-help">Awaiting beneficiary submission via AI LPJ attestation.</span>
           )
         ) : null}
 
@@ -271,9 +261,9 @@ function MilestoneCard({
                 onClick={() => onApprove(m)}
                 loading={actionKey === `approve-${m.milestoneId}`}
                 disabled={busy || !hasReviewerRole}
-                title={!hasReviewerRole ? "Butuh REVIEWER_ROLE pada GreenCSRVault." : undefined}
+                title={!hasReviewerRole ? "Requires REVIEWER_ROLE on GreenCSRVault." : undefined}
               >
-                <ShieldCheck size={12} /> Approve Medium Risk
+                Approve Medium Risk
               </ActionButton>
             ) : null}
 
@@ -283,9 +273,9 @@ function MilestoneCard({
                 onClick={() => onChallenge(m)}
                 loading={actionKey === `challenge-${m.milestoneId}`}
                 disabled={busy}
-                title="Approve IDRX otomatis jika allowance challenge bond kurang."
+                title="MockIDRX approval is requested automatically if bond allowance is low."
               >
-                <ShieldAlert size={12} /> Challenge · bond {formatIDRX(program.challengeBond)}
+                Challenge · bond {formatIDRX(program.challengeBond)}
               </ActionButton>
             ) : null}
 
@@ -296,32 +286,31 @@ function MilestoneCard({
                 loading={actionKey === `finalize-${m.milestoneId}`}
                 disabled={busy}
               >
-                <Send size={12} /> Finalize & Pay
+                Finalize &amp; Pay
               </ActionButton>
             ) : windowExpired && approvalMissing ? (
               <ActionButton
                 variant="secondary"
                 onClick={() => onFinalize(m)}
                 disabled
-                title="Butuh approval REVIEWER_ROLE sebelum finalize."
+                title="Requires REVIEWER_ROLE approval before finalize."
               >
-                <Lock size={12} /> Finalize & Pay (butuh reviewer)
+                Finalize &amp; Pay (reviewer required)
               </ActionButton>
             ) : null}
 
             {windowActive ? (
               <span className="action-help">
-                Finalize terbuka setelah challenge window berakhir ({formatCountdown(m.challengeEndTime, nowMs)}).
-                Challenge bond akan di-approve otomatis bila perlu.
+                Finalize opens after the challenge window ends ({formatCountdown(m.challengeEndTime, nowMs)}).
               </span>
             ) : null}
             {windowExpired && approvalMissing ? (
               <span className="action-help">
-                Challenge window sudah berakhir, tetapi milestone risiko medium masih menunggu approval reviewer.
+                Challenge window ended; medium-risk milestone is awaiting reviewer approval.
               </span>
             ) : null}
             {!hasReviewerRole && m.requiresReviewerApproval && !m.reviewerApproved ? (
-              <span className="action-help">Wallet terhubung tidak memiliki REVIEWER_ROLE.</span>
+              <span className="action-help">Connected wallet has no REVIEWER_ROLE.</span>
             ) : null}
           </>
         ) : null}
@@ -333,32 +322,32 @@ function MilestoneCard({
               onClick={() => onResolve(m, true, true)}
               loading={actionKey === `resolve-${m.milestoneId}-reject`}
               disabled={busy || !hasReviewerRole}
-              title={!hasReviewerRole ? "Butuh REVIEWER_ROLE pada GreenCSRVault." : undefined}
+              title={!hasReviewerRole ? "Requires REVIEWER_ROLE on GreenCSRVault." : undefined}
             >
-              <XCircle size={12} /> Uphold + Reject
+              Uphold + Reject
             </ActionButton>
             <ActionButton
               variant="secondary"
               onClick={() => onResolve(m, true, false)}
               loading={actionKey === `resolve-${m.milestoneId}-reset`}
               disabled={busy || !hasReviewerRole}
-              title={!hasReviewerRole ? "Butuh REVIEWER_ROLE pada GreenCSRVault." : undefined}
+              title={!hasReviewerRole ? "Requires REVIEWER_ROLE on GreenCSRVault." : undefined}
             >
-              <RotateCcw size={12} /> Uphold + Reset Pending
+              Uphold + Reset Pending
             </ActionButton>
             <ActionButton
               variant="primary"
               onClick={() => onResolve(m, false, false)}
               loading={actionKey === `resolve-${m.milestoneId}-approve`}
               disabled={busy || !hasReviewerRole}
-              title={!hasReviewerRole ? "Butuh REVIEWER_ROLE pada GreenCSRVault." : undefined}
+              title={!hasReviewerRole ? "Requires REVIEWER_ROLE on GreenCSRVault." : undefined}
             >
-              <CheckCircle2 size={12} /> Tolak Challenge + Approve
+              Reject Challenge + Approve
             </ActionButton>
             <span className="action-help">
               {hasReviewerRole
-                ? "resolveDispute: uphold=true + reject=true → Rejected; uphold=false → Approved dan bond disita ke treasury."
-                : "Hanya REVIEWER_ROLE yang dapat memutuskan sengketa."}
+                ? "Uphold + reject marks Rejected; rejecting the challenge approves it and slashes the bond to treasury."
+                : "Only REVIEWER_ROLE can resolve disputes."}
             </span>
           </>
         ) : null}
@@ -370,14 +359,12 @@ function MilestoneCard({
             loading={actionKey === `finalize-${m.milestoneId}`}
             disabled={busy}
           >
-            <Send size={12} /> Finalize & Pay
+            Finalize &amp; Pay
           </ActionButton>
         ) : null}
 
         {m.status === 4 ? (
-          <span className="action-help success-text">
-            <CheckCircle2 size={13} /> Dana sudah dibayarkan ke beneficiary.
-          </span>
+          <span className="action-help success-text">Funds paid to beneficiary.</span>
         ) : null}
 
         {m.status === 5 ? (
@@ -388,16 +375,14 @@ function MilestoneCard({
               loading={actionKey === `clawback-${m.milestoneId}`}
               disabled={busy}
             >
-              <RotateCcw size={12} /> Clawback Expired ke Sponsor
+              Clawback to Sponsor
             </ActionButton>
-            <span className="action-help">Milestone Rejected dapat di-clawback oleh siapa pun.</span>
+            <span className="action-help">Rejected milestones can be clawed back by anyone.</span>
           </>
         ) : null}
 
         {m.status === 6 ? (
-          <span className="action-help">
-            <CheckCircle2 size={13} /> Dana sudah dikembalikan ke sponsor.
-          </span>
+          <span className="action-help">Funds returned to sponsor.</span>
         ) : null}
       </div>
     </article>
@@ -601,11 +586,11 @@ export function EscrowPanel({
 
   const requireSigner = (): Signer | null => {
     if (!wallet.signer || !wallet.account) {
-      setActionError("Hubungkan wallet terlebih dahulu untuk mengirim transaksi.");
+      setActionError("Connect a wallet to send transactions.");
       return null;
     }
     if (!wallet.isCorrectChain) {
-      setActionError(`Pindah ke jaringan ${appConfig.network.name} (${appConfig.chainId}) terlebih dahulu.`);
+      setActionError(`Switch to ${appConfig.network.name} (${appConfig.chainId}) first.`);
       return null;
     }
     return wallet.signer;
@@ -640,7 +625,7 @@ export function EscrowPanel({
   const handleApprove = (milestone: MilestoneData) => {
     void runMilestoneAction(
       `approve-${milestone.milestoneId}`,
-      `Milestone #${milestone.milestoneId} disetujui reviewer.`,
+      `Milestone #${milestone.milestoneId} approved by reviewer.`,
       async (signer, program) => {
         const vault = getVaultContract(signer);
         const tx = await vault.approveMediumRisk(program.programId, BigInt(milestone.milestoneId));
@@ -652,15 +637,15 @@ export function EscrowPanel({
   const handleChallenge = (milestone: MilestoneData) => {
     const account = wallet.account;
     if (!account) {
-      setActionError("Hubungkan wallet terlebih dahulu.");
+      setActionError("Connect a wallet first.");
       return;
     }
     void runMilestoneAction(
       `challenge-${milestone.milestoneId}`,
-      `Challenge milestone #${milestone.milestoneId} diajukan dan bond terkunci.`,
+      `Challenge submitted for milestone #${milestone.milestoneId}; bond locked.`,
       async (signer, program) => {
         if (!appConfig.addresses.token || !appConfig.addresses.vault) {
-          throw new Error("Konfigurasi token atau vault belum lengkap.");
+          throw new Error("Token or vault address is not configured.");
         }
         const token = getTokenContract(signer);
         const vault = getVaultContract(signer);
@@ -680,9 +665,9 @@ export function EscrowPanel({
     const suffix = uphold ? (reject ? "reject" : "reset") : "approve";
     const label = uphold
       ? reject
-        ? "Challenge di-upheld; milestone ditandai Rejected."
-        : "Challenge di-upheld; milestone dikembalikan ke Pending."
-      : "Challenge ditolak; milestone menjadi Approved.";
+        ? "Challenge upheld; milestone marked Rejected."
+        : "Challenge upheld; milestone returned to Pending."
+      : "Challenge rejected; milestone approved.";
     void runMilestoneAction(
       `resolve-${milestone.milestoneId}-${suffix}`,
       `Milestone #${milestone.milestoneId}: ${label}`,
@@ -702,7 +687,7 @@ export function EscrowPanel({
   const handleFinalize = (milestone: MilestoneData) => {
     void runMilestoneAction(
       `finalize-${milestone.milestoneId}`,
-      `Milestone #${milestone.milestoneId} berhasil difinalisasi dan dibayarkan.`,
+      `Milestone #${milestone.milestoneId} finalized and paid.`,
       async (signer, program) => {
         const vault = getVaultContract(signer);
         const tx = await vault.finalizeAndPay(program.programId, BigInt(milestone.milestoneId));
@@ -714,7 +699,7 @@ export function EscrowPanel({
   const handleClawback = (milestone: MilestoneData) => {
     void runMilestoneAction(
       `clawback-${milestone.milestoneId}`,
-      `Milestone #${milestone.milestoneId} berhasil di-clawback ke sponsor.`,
+      `Milestone #${milestone.milestoneId} clawed back to sponsor.`,
       async (signer, program) => {
         const vault = getVaultContract(signer);
         const tx = await vault.clawbackExpired(program.programId, BigInt(milestone.milestoneId));
@@ -737,7 +722,7 @@ export function EscrowPanel({
     try {
       id = parseSafeIntegerInput(manualProgramId, "Program ID", { min: 1 });
     } catch (parseError) {
-      setProgramsError(parseError instanceof Error ? parseError.message : "Program ID tidak valid.");
+      setProgramsError(parseError instanceof Error ? parseError.message : "Invalid Program ID.");
       return;
     }
     if (programs.some((program) => program.programId.toString() === String(id))) {
@@ -745,7 +730,7 @@ export function EscrowPanel({
       return;
     }
     if (!appConfig.addresses.vault) {
-      setProgramsError("VITE_GREEN_CSR_VAULT_ADDRESS belum diatur.");
+      setProgramsError("Vault address is not configured in dashboard/.env.");
       return;
     }
     setManualLoading(true);
@@ -768,15 +753,13 @@ export function EscrowPanel({
 
   return (
     <Panel
-      icon={<Landmark size={19} />}
-      eyebrow="Escrow Lifecycle"
-      title="Program & Milestone Escrow"
-      description="Program ID 1-based, milestone ID 0-based. Aksi muncul sesuai status milestone dan role wallet."
+      title="Escrow"
+      description="Create programs and manage milestone payouts."
       actions={
         <>
           {wallet.account ? (
-            <Badge tone={hasReviewerRole ? "emerald" : "neutral"} title="REVIEWER_ROLE pada GreenCSRVault">
-              {hasReviewerRole ? "Reviewer role aktif" : "Tanpa REVIEWER_ROLE"}
+            <Badge tone={hasReviewerRole ? "emerald" : "neutral"} title="REVIEWER_ROLE on GreenCSRVault">
+              {hasReviewerRole ? "Reviewer role active" : "No reviewer role"}
             </Badge>
           ) : null}
           {selectedProgram && finalMilestonePaid ? (
@@ -785,7 +768,7 @@ export function EscrowPanel({
               className="btn btn-secondary btn-sm"
               onClick={() => onNavigate("impact")}
             >
-              <TreePine size={12} /> Lanjut ke Impact
+              Continue to Impact <ArrowRight size={14} />
             </button>
           ) : null}
           <button
@@ -794,8 +777,8 @@ export function EscrowPanel({
             onClick={() => void loadPrograms()}
             disabled={programsLoading || !appConfig.addresses.vault}
           >
-            {programsLoading ? <Spinner size={12} /> : <RefreshCw size={12} />}
-            Muat ulang
+            {programsLoading ? <Spinner size={12} /> : <RefreshCw size={14} />}
+            Refresh
           </button>
         </>
       }
@@ -816,41 +799,39 @@ export function EscrowPanel({
           <div className="subcard">
             <div className="subcard-head">
               <div>
-                <h3>
-                  <Scale size={14} /> Program & Milestone
-                </h3>
-                <p>Pilih program yang sudah terdeteksi atau muat ID program secara manual.</p>
+                <h3>Programs</h3>
+                <p>Select or load a program.</p>
               </div>
               {selectedProgram && finalMilestonePaid !== null ? (
                 <Badge tone={finalMilestonePaid ? "emerald" : "neutral"}>
-                  Final milestone {finalMilestonePaid ? "Paid" : "Belum Paid"}
+                  Final milestone {finalMilestonePaid ? "paid" : "unpaid"}
                 </Badge>
               ) : null}
             </div>
 
             <div className="program-toolbar">
               <label className="field grow">
-                <span className="field-label">Selector program</span>
+                <span className="field-label">Program</span>
                 <select
                   className="input"
                   value={selectedProgramId}
                   onChange={(event) => setSelectedProgramId(event.target.value)}
                   disabled={programsLoading || programs.length === 0}
                 >
-                  {programs.length === 0 ? <option value="">Belum ada program</option> : null}
+                  {programs.length === 0 ? <option value="">No programs yet</option> : null}
                   {programs.map((program) => (
                     <option key={program.programId.toString()} value={program.programId.toString()}>
                       Program #{program.programId.toString()} · {shortenAddress(program.beneficiary)} ·{" "}
-                      {program.milestoneCount} milestone
+                      {program.milestoneCount} milestone{program.milestoneCount === 1 ? "" : "s"}
                     </option>
                   ))}
                 </select>
               </label>
               <div className="manual-load">
                 <label className="field">
-                  <span className="field-label">ID manual</span>
+                  <span className="field-label">Program ID</span>
                   <input
-                    className="input mono"
+                    className="input"
                     inputMode="numeric"
                     value={manualProgramId}
                     onChange={(event) => setManualProgramId(event.target.value)}
@@ -864,7 +845,7 @@ export function EscrowPanel({
                   disabled={manualLoading || !appConfig.addresses.vault}
                 >
                   {manualLoading ? <Spinner size={12} /> : null}
-                  Muat ID
+                  Load
                 </button>
               </div>
             </div>
@@ -872,18 +853,16 @@ export function EscrowPanel({
             {programsError ? <Notice tone="rose">{programsError}</Notice> : null}
 
             {!appConfig.addresses.vault ? (
-              <EmptyState icon={<FileText size={20} />} title="Preview mode on-chain">
-                Isi <code>VITE_GREEN_CSR_VAULT_ADDRESS</code> di dashboard/.env untuk membaca program dan
-                milestone on-chain.
+              <EmptyState title="On-chain preview">
+                Add the vault address to dashboard/.env to read programs and milestones.
               </EmptyState>
             ) : programsLoading && programs.length === 0 ? (
               <div className="loading-row">
-                <Spinner size={15} /> Memindai program on-chain…
+                <Spinner size={15} /> Loading programs…
               </div>
             ) : !selectedProgram ? (
-              <EmptyState icon={<FileText size={20} />} title="Belum ada program">
-                Buat program pertama melalui form Create Program. Pastikan beneficiary sudah memiliki
-                BeneficiarySBT aktif.
+              <EmptyState title="No programs yet">
+                Create a program with New Program. The beneficiary must hold an active BeneficiarySBT.
               </EmptyState>
             ) : (
               <>
@@ -908,26 +887,26 @@ export function EscrowPanel({
                   </div>
                   <div className="meta-item">
                     <span>Challenge bond</span>
-                    <strong className="mono">{formatIDRX(selectedProgram.challengeBond)}</strong>
+                    <strong>{formatIDRX(selectedProgram.challengeBond)}</strong>
                   </div>
                   <div className="meta-item">
                     <span>Normal window</span>
-                    <strong className="mono">{selectedProgram.normalChallengeWindow.toString()} detik</strong>
+                    <strong>{selectedProgram.normalChallengeWindow.toString()} s</strong>
                   </div>
                   <div className="meta-item">
                     <span>Extended window</span>
-                    <strong className="mono">{selectedProgram.extendedChallengeWindow.toString()} detik</strong>
+                    <strong>{selectedProgram.extendedChallengeWindow.toString()} s</strong>
                   </div>
                 </div>
 
                 {milestonesError ? <Notice tone="rose">{milestonesError}</Notice> : null}
                 {milestonesLoading ? (
                   <div className="loading-row">
-                    <Spinner size={15} /> Memuat milestone…
+                    <Spinner size={15} /> Loading milestones…
                   </div>
                 ) : milestones.length === 0 ? (
-                  <EmptyState icon={<Clock size={20} />} title="Milestone tidak ditemukan">
-                    Program ini belum memiliki data milestone yang dapat dibaca.
+                  <EmptyState title="No milestones">
+                    No milestone data is available for this program.
                   </EmptyState>
                 ) : (
                   <div className="milestone-list">

@@ -1,46 +1,58 @@
-import { AlertTriangle, Landmark, Scale, Sparkles, TreePine } from "lucide-react";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { AlertTriangle } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 
 import { AuditPanel } from "./components/AuditPanel";
 import { EscrowPanel } from "./components/EscrowPanel";
 import { ImpactPanel } from "./components/ImpactPanel";
+import LandingPage from "./components/LandingPage";
 import { LedgerPanel } from "./components/LedgerPanel";
 import { Topbar } from "./components/Topbar";
 import { appConfig } from "./config";
 import { useWallet } from "./hooks/useWallet";
 import type { DashboardTab } from "./types";
 
+type RouteView = "home" | DashboardTab;
+
 const TAB_ORDER: DashboardTab[] = ["ledger", "escrow", "audit", "impact"];
 
-const TABS: Array<{ key: DashboardTab; label: string; icon: ReactNode }> = [
-  { key: "ledger", label: "Ledger", icon: <Scale size={15} /> },
-  { key: "escrow", label: "Escrow", icon: <Landmark size={15} /> },
-  { key: "audit", label: "AI LPJ Auditor", icon: <Sparkles size={15} /> },
-  { key: "impact", label: "Impact & Oracle", icon: <TreePine size={15} /> },
+const TABS: Array<{ key: DashboardTab; label: string }> = [
+  { key: "ledger", label: "Ledger" },
+  { key: "escrow", label: "Escrow" },
+  { key: "audit", label: "AI LPJ Auditor" },
+  { key: "impact", label: "Impact & Oracle" },
 ];
 
-function tabFromHash(): DashboardTab {
+function routeFromHash(): RouteView {
   const hash = window.location.hash.replace(/^#/, "").toLowerCase();
-  return TAB_ORDER.includes(hash as DashboardTab) ? (hash as DashboardTab) : "ledger";
+  return TAB_ORDER.includes(hash as DashboardTab) ? (hash as DashboardTab) : "home";
 }
 
 export default function App() {
   const wallet = useWallet();
   const [refreshSignal, setRefreshSignal] = useState(0);
-  const [activeTab, setActiveTab] = useState<DashboardTab>(() => tabFromHash());
+  const [route, setRoute] = useState<RouteView>(() => routeFromHash());
 
   const handleChainChange = useCallback(() => {
     setRefreshSignal((value) => value + 1);
   }, []);
 
   useEffect(() => {
-    const syncFromHash = () => setActiveTab(tabFromHash());
+    const syncFromHash = () => setRoute(routeFromHash());
     window.addEventListener("hashchange", syncFromHash);
     return () => window.removeEventListener("hashchange", syncFromHash);
   }, []);
 
+  const openApp = useCallback((tab: DashboardTab = "ledger") => {
+    setRoute(tab);
+    const targetHash = `#${tab}`;
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+    window.scrollTo({ top: 0 });
+  }, []);
+
   const navigateToTab = useCallback((tab: DashboardTab) => {
-    setActiveTab(tab);
+    setRoute(tab);
     const targetHash = `#${tab}`;
     if (window.location.hash !== targetHash) {
       window.history.replaceState(null, "", targetHash);
@@ -53,6 +65,25 @@ export default function App() {
   const invalidKeys = appConfig.addressEnvIssues
     .filter((issue) => issue.kind === "invalid")
     .map((issue) => issue.key);
+  const vaultConfigured = !appConfig.addressEnvIssues.some(
+    (issue) => issue.key === "VITE_GREEN_CSR_VAULT_ADDRESS",
+  );
+
+  if (route === "home") {
+    return (
+      <LandingPage
+        onOpenApp={openApp}
+        liveMetrics={{
+          configured: vaultConfigured,
+          chainId: appConfig.chainId,
+          deposited: null,
+          escrowed: null,
+        }}
+      />
+    );
+  }
+
+  const activeTab: DashboardTab = route;
 
   return (
     <div className="app-shell">
@@ -63,10 +94,10 @@ export default function App() {
           <div className="env-banner" role="status">
             <AlertTriangle size={16} />
             <div className="env-banner-copy">
-              <strong>Mode preview — konfigurasi alamat kontrak belum lengkap.</strong>
+              <strong>Preview mode — contract addresses are incomplete.</strong>
               {missingKeys.length > 0 ? (
                 <span>
-                  Belum diatur:{" "}
+                  Missing:{" "}
                   {missingKeys.map((key, index) => (
                     <code key={key}>
                       {key}
@@ -78,7 +109,7 @@ export default function App() {
               ) : null}
               {invalidKeys.length > 0 ? (
                 <span>
-                  Format alamat tidak valid:{" "}
+                  Invalid format:{" "}
                   {invalidKeys.map((key, index) => (
                     <code key={key}>
                       {key}
@@ -89,17 +120,17 @@ export default function App() {
                 </span>
               ) : null}
               <span>
-                Salin <code>dashboard/.env.example</code> ke <code>dashboard/.env</code> lalu isi alamat
-                dari log <code>Deploy.s.sol</code> (tanpa private key). Semua panel tetap dirender dan AI
-                LPJ / Geo Oracle tetap memanggil backend di {appConfig.apiBaseUrl}.
+                Copy <code>dashboard/.env.example</code> to <code>dashboard/.env</code> and fill the
+                addresses from <code>Deploy.s.sol</code> logs. Never add private keys. AI LPJ and Geo
+                Oracle still call the backend at {appConfig.apiBaseUrl}.
               </span>
             </div>
           </div>
         </div>
       ) : null}
 
-      <nav className="tab-nav-wrap" aria-label="Navigasi modul dashboard">
-        <div className="tab-nav" role="tablist" aria-label="Modul Akar Protocol">
+      <nav className="tab-nav-wrap" aria-label="Dashboard modules">
+        <div className="tab-nav" role="tablist" aria-label="Akar Protocol modules">
           {TABS.map((tab) => {
             const selected = activeTab === tab.key;
             return (
@@ -113,8 +144,7 @@ export default function App() {
                 className={`tab-btn ${selected ? "active" : ""}`}
                 onClick={() => navigateToTab(tab.key)}
               >
-                {tab.icon}
-                <span>{tab.label}</span>
+                {tab.label}
               </button>
             );
           })}
@@ -180,8 +210,8 @@ export default function App() {
           <span>
             Akar Protocol · <strong>Conditional CSR Escrow &amp; Impact Registry</strong>
           </span>
-          <span className="mono">
-            chain {appConfig.chainId} · {appConfig.network.name} · API {appConfig.apiBaseUrl}
+          <span>
+            Chain {appConfig.chainId} · {appConfig.network.name} · API {appConfig.apiBaseUrl}
           </span>
         </footer>
       </main>
