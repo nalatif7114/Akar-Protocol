@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Flame,
+  Landmark,
   Leaf,
   Recycle,
   RefreshCw,
@@ -32,10 +33,12 @@ import {
   errorMessage,
   formatTimestamp,
   parseSafeIntegerInput,
+  shortStatusReason,
+  shortenMiddle,
   tryParseSafeInteger,
 } from "../lib/format";
-import type { CertificateView, ImpactRecordData, Tone } from "../types";
-import { Badge, EmptyState, HashLine, Notice, Panel, Spinner, SubCard } from "./ui";
+import type { CertificateView, DashboardTab, ImpactRecordData, Tone } from "../types";
+import { Badge, CopyButton, EmptyState, HashLine, Notice, Panel, Spinner, SubCard } from "./ui";
 
 type GeoMode = GeoScenario | "manual";
 
@@ -103,10 +106,12 @@ export function ImpactPanel({
   wallet,
   refreshSignal,
   onChainChange,
+  onNavigate,
 }: {
   wallet: WalletState;
   refreshSignal: number;
   onChainChange: () => void;
+  onNavigate: (tab: DashboardTab) => void;
 }) {
   const [programId, setProgramId] = useState("1");
   const [vintageYear, setVintageYear] = useState(String(new Date().getFullYear()));
@@ -143,6 +148,7 @@ export function ImpactPanel({
     parsedProgramId !== null && parsedVintageYear !== null
       ? computeTokenIdLocal(BigInt(parsedProgramId), BigInt(parsedVintageYear))
       : null;
+  const fullTokenId = tokenIdPreview !== null ? tokenIdPreview.toString() : null;
 
   // Load registry thresholds and the connected wallet's ISSUER_ROLE.
   useEffect(() => {
@@ -565,6 +571,10 @@ export function ImpactPanel({
   const retireInputLocked =
     certificate !== null && (certificate.status === 2 || certificate.status === 3);
 
+  const actionDisabledReasons = [mintDisabledReason, freezeDisabledReason, retireDisabledReason];
+  const hasEnvActionBlock = actionDisabledReasons.some((reason) => reason?.includes("VITE_"));
+  const isEnvReason = (reason: string | null): boolean => Boolean(reason?.includes("VITE_"));
+
   return (
     <Panel
       icon={<TreePine size={19} />}
@@ -586,6 +596,13 @@ export function ImpactPanel({
           <button
             type="button"
             className="btn btn-secondary btn-sm"
+            onClick={() => onNavigate("escrow")}
+          >
+            <Landmark size={12} /> Cek Escrow
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
             onClick={() => setLocalRefresh((value) => value + 1)}
             disabled={certLoading || !appConfig.addresses.registry}
           >
@@ -595,13 +612,6 @@ export function ImpactPanel({
         </>
       }
     >
-      {!appConfig.addresses.registry ? (
-        <Notice tone="amber">
-          Preview mode: <code>VITE_IMPACT_REGISTRY_1155_ADDRESS</code> belum diatur. Status sertifikat
-          ditampilkan sebagai <strong>None</strong> tanpa memanggil kontrak. Panel Satellite Oracle tetap
-          dapat memanggil <code>POST /oracle/geo</code> di backend.
-        </Notice>
-      ) : null}
       {actionError ? <Notice tone="rose">{actionError}</Notice> : null}
       {actionSuccess ? (
         <Notice tone="emerald">
@@ -616,7 +626,7 @@ export function ImpactPanel({
             description="Token ID = uint256(keccak256(abi.encode(programId, vintageYear))). Status dibaca via getStatus lebih dulu; getRecord hanya dipanggil bila status bukan None."
             actions={statusBadge}
           >
-            <div className="form-grid cols-3">
+            <div className="form-grid cols-2">
               <label className="field">
                 <span className="field-label">Program ID</span>
                 <input
@@ -637,11 +647,16 @@ export function ImpactPanel({
                   disabled={certificateBusy}
                 />
               </label>
-              <div className="field">
+              <div className="field token-id-field">
                 <span className="field-label">Token ID</span>
-                <code className="token-id-pill" title={tokenIdPreview?.toString() ?? undefined}>
-                  {tokenIdPreview !== null ? tokenIdPreview.toString() : "—"}
-                </code>
+                <div className="token-id-box">
+                  <code className="token-id-pill" title={fullTokenId ?? undefined}>
+                    {fullTokenId !== null ? shortenMiddle(fullTokenId, 10, 8) : "—"}
+                  </code>
+                  {fullTokenId !== null ? (
+                    <CopyButton value={fullTokenId} label="Copy" copiedLabel="Copied" />
+                  ) : null}
+                </div>
               </div>
             </div>
 
@@ -761,6 +776,11 @@ export function ImpactPanel({
             title="Certificate Actions"
             description="Mint butuh final milestone Paid + ISSUER_ROLE. Freeze permissionless (butuh geo anomaly attestation). Retire mengunci otomatis saat Frozen/Retired."
           >
+            {hasEnvActionBlock ? (
+              <p className="action-help action-hint" title="Lengkapi alamat kontrak di dashboard/.env.">
+                Preview: alamat kontrak belum diatur di banner atas.
+              </p>
+            ) : null}
             <div className="impact-action-grid">
               <div className="impact-action">
                 <div className="impact-action-head">
@@ -793,7 +813,11 @@ export function ImpactPanel({
                   {actionKey === "mint" ? <Spinner size={13} /> : <Leaf size={13} />}
                   {actionKey === "mint" ? "Minting certificate..." : "Mint Impact Certificate"}
                 </button>
-                {mintDisabledReason ? <p className="action-help">{mintDisabledReason}</p> : null}
+                {mintDisabledReason && !isEnvReason(mintDisabledReason) ? (
+                  <p className="action-help action-hint" title={mintDisabledReason}>
+                    {shortStatusReason(mintDisabledReason)}
+                  </p>
+                ) : null}
               </div>
 
               <div className="impact-action">
@@ -817,7 +841,11 @@ export function ImpactPanel({
                   {actionKey === "freeze" ? <Spinner size={13} /> : <Flame size={13} />}
                   {actionKey === "freeze" ? "Melaporkan anomali..." : "Report Anomaly & Freeze"}
                 </button>
-                {freezeDisabledReason ? <p className="action-help">{freezeDisabledReason}</p> : null}
+                {freezeDisabledReason && !isEnvReason(freezeDisabledReason) ? (
+                  <p className="action-help action-hint" title={freezeDisabledReason}>
+                    {shortStatusReason(freezeDisabledReason)}
+                  </p>
+                ) : null}
               </div>
 
               <div className="impact-action">
@@ -851,7 +879,11 @@ export function ImpactPanel({
                   {actionKey === "retire" ? <Spinner size={13} /> : <Recycle size={13} />}
                   {actionKey === "retire" ? "Retiring certificate..." : "Retire Certificate"}
                 </button>
-                {retireDisabledReason ? <p className="action-help">{retireDisabledReason}</p> : null}
+                {retireDisabledReason && !isEnvReason(retireDisabledReason) ? (
+                  <p className="action-help action-hint" title={retireDisabledReason}>
+                    {shortStatusReason(retireDisabledReason)}
+                  </p>
+                ) : null}
               </div>
             </div>
           </SubCard>

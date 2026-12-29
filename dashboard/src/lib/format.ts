@@ -118,6 +118,21 @@ export function shortenHash(value: string, start = 10, end = 8): string {
   return `${value.slice(0, start)}…${value.slice(-end)}`;
 }
 
+export function shortenMiddle(value: string, start = 10, end = 8): string {
+  if (!value || value.length <= start + end + 3) return value;
+  return `${value.slice(0, start)}...${value.slice(-end)}`;
+}
+
+export function shortStatusReason(reason: string | null): string | null {
+  if (!reason) return null;
+  if (reason.includes("VITE_")) return "Preview: alamat kontrak belum diatur di banner atas.";
+  if (reason.startsWith("Hubungkan wallet")) return "Hubungkan wallet terlebih dahulu.";
+  if (reason.startsWith("Wallet EVM")) return "Wallet EVM tidak terdeteksi.";
+  if (reason.startsWith("Pindah ke jaringan")) return "Jaringan wallet belum sesuai.";
+  if (reason.length > 72) return `${reason.slice(0, 69).trimEnd()}…`;
+  return reason;
+}
+
 export function formatTimestamp(seconds: bigint | number): string {
   const numeric = typeof seconds === "bigint" ? Number(seconds) : seconds;
   if (!Number.isFinite(numeric) || numeric <= 0) return "—";

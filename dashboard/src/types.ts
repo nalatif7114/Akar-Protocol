@@ -1,5 +1,6 @@
 export type Tone = "neutral" | "emerald" | "amber" | "rose" | "sky";
 export type RiskTier = "low" | "medium" | "high";
+export type DashboardTab = "ledger" | "escrow" | "audit" | "impact";
 
 export interface ProgramData {
   programId: bigint;

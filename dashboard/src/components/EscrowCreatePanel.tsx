@@ -218,13 +218,6 @@ export function EscrowCreatePanel({
           </span>
         </div>
 
-        {!appConfig.addresses.vault || !appConfig.addresses.token ? (
-          <Notice tone="amber">
-            Preview mode: isi <code>VITE_MOCK_IDRX_ADDRESS</code> dan{" "}
-            <code>VITE_GREEN_CSR_VAULT_ADDRESS</code> untuk mengaktifkan transaksi on-chain.
-          </Notice>
-        ) : null}
-
         {error ? <Notice tone="rose">{error}</Notice> : null}
         {success ? <Notice tone="emerald">{success}</Notice> : null}
 

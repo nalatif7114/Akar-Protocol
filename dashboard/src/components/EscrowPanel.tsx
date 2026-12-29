@@ -10,6 +10,7 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
+  TreePine,
   XCircle,
 } from "lucide-react";
 import { ZeroAddress, type Signer } from "ethers";
@@ -38,7 +39,7 @@ import {
   shortenAddress,
   shortenHash,
 } from "../lib/format";
-import type { MilestoneData, ProgramData } from "../types";
+import type { DashboardTab, MilestoneData, ProgramData } from "../types";
 import { EscrowCreatePanel } from "./EscrowCreatePanel";
 import { Badge, EmptyState, Notice, Panel, Spinner } from "./ui";
 
@@ -407,10 +408,12 @@ export function EscrowPanel({
   wallet,
   refreshSignal,
   onChainChange,
+  onNavigate,
 }: {
   wallet: WalletState;
   refreshSignal: number;
   onChainChange: () => void;
+  onNavigate: (tab: DashboardTab) => void;
 }) {
   const [programs, setPrograms] = useState<ProgramData[]>([]);
   const [programsLoading, setProgramsLoading] = useState(false);
@@ -776,6 +779,15 @@ export function EscrowPanel({
               {hasReviewerRole ? "Reviewer role aktif" : "Tanpa REVIEWER_ROLE"}
             </Badge>
           ) : null}
+          {selectedProgram && finalMilestonePaid ? (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => onNavigate("impact")}
+            >
+              <TreePine size={12} /> Lanjut ke Impact
+            </button>
+          ) : null}
           <button
             type="button"
             className="btn btn-secondary btn-sm"
@@ -788,12 +800,6 @@ export function EscrowPanel({
         </>
       }
     >
-      {!appConfig.addresses.vault ? (
-        <Notice tone="amber">
-          Preview mode: <code>VITE_GREEN_CSR_VAULT_ADDRESS</code> belum diatur. Form create program dan
-          daftar milestone tetap ditampilkan, tetapi transaksi on-chain dinonaktifkan.
-        </Notice>
-      ) : null}
       {actionError ? <Notice tone="rose">{actionError}</Notice> : null}
       {actionSuccess ? <Notice tone="emerald">{actionSuccess}</Notice> : null}
 
@@ -867,8 +873,8 @@ export function EscrowPanel({
 
             {!appConfig.addresses.vault ? (
               <EmptyState icon={<FileText size={20} />} title="Preview mode on-chain">
-                Isi alamat GreenCSRVault di dashboard/.env untuk membaca program, milestone, dan status
-                challenge window secara langsung.
+                Isi <code>VITE_GREEN_CSR_VAULT_ADDRESS</code> di dashboard/.env untuk membaca program dan
+                milestone on-chain.
               </EmptyState>
             ) : programsLoading && programs.length === 0 ? (
               <div className="loading-row">

@@ -192,13 +192,7 @@ export function LedgerPanel({
         </>
       }
     >
-      {!appConfig.addresses.vault ? (
-        <Notice tone="amber">
-          Mode preview: <code>VITE_GREEN_CSR_VAULT_ADDRESS</code> belum diisi. Metrik on-chain akan tampil
-          setelah alamat kontrak dikonfigurasi di <code>dashboard/.env</code>. Panel AI LPJ dan Geo Oracle
-          tetap dapat digunakan.
-        </Notice>
-      ) : error ? (
+      {error ? (
         <Notice tone="rose">
           Gagal membaca ledger on-chain: {error}
         </Notice>

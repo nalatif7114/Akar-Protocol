@@ -77,7 +77,15 @@ export function Notice({
   );
 }
 
-export function CopyButton({ value, label = "Salin" }: { value: string; label?: string }) {
+export function CopyButton({
+  value,
+  label = "Salin",
+  copiedLabel = "Tersalin",
+}: {
+  value: string;
+  label?: string;
+  copiedLabel?: string;
+}) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -107,7 +115,7 @@ export function CopyButton({ value, label = "Salin" }: { value: string; label?: 
       aria-label={label}
     >
       {copied ? <Check size={13} /> : <Copy size={13} />}
-      <span>{copied ? "Tersalin" : label}</span>
+      <span aria-live="polite">{copied ? copiedLabel : label}</span>
     </button>
   );
 }

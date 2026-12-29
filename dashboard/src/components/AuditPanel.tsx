@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   FileText,
   Play,
@@ -32,8 +33,9 @@ import {
   parseIdrxToBase,
   parseSafeIntegerInput,
   riskTierTone,
+  shortStatusReason,
 } from "../lib/format";
-import type { RiskTier } from "../types";
+import type { DashboardTab, RiskTier } from "../types";
 import { Badge, EmptyState, HashLine, Notice, Panel, Spinner, SubCard } from "./ui";
 
 interface RabDraft {
@@ -146,9 +148,11 @@ function buildLpjPayload(form: AuditFormState): LpjAuditRequest {
 export function AuditPanel({
   wallet,
   onChainChange,
+  onNavigate,
 }: {
   wallet: WalletState;
   onChainChange: () => void;
+  onNavigate: (tab: DashboardTab) => void;
 }) {
   const [fixtures, setFixtures] = useState<LpjFixture[]>([]);
   const [fixturesLoading, setFixturesLoading] = useState(true);
@@ -444,7 +448,7 @@ export function AuditPanel({
                 <div className="draft-row rab-row" key={index}>
                   <span className="draft-index">RAB #{index + 1}</span>
                   <input
-                    className="input"
+                    className="input audit-cell-category"
                     aria-label={`Kategori RAB #${index + 1}`}
                     placeholder="Kategori"
                     value={item.category}
@@ -452,7 +456,7 @@ export function AuditPanel({
                     disabled={auditLoading}
                   />
                   <input
-                    className="input"
+                    className="input audit-cell-description"
                     aria-label={`Deskripsi RAB #${index + 1}`}
                     placeholder="Deskripsi"
                     value={item.description}
@@ -460,7 +464,7 @@ export function AuditPanel({
                     disabled={auditLoading}
                   />
                   <input
-                    className="input mono"
+                    className="input mono audit-cell-amount"
                     aria-label={`Pagu RAB #${index + 1} (IDRX)`}
                     placeholder="Pagu IDRX"
                     inputMode="decimal"
@@ -470,7 +474,7 @@ export function AuditPanel({
                   />
                   <button
                     type="button"
-                    className="icon-btn danger"
+                    className="icon-btn danger audit-cell-remove"
                     title="Hapus RAB item"
                     aria-label={`Hapus RAB item #${index + 1}`}
                     onClick={() =>
@@ -513,7 +517,7 @@ export function AuditPanel({
                 <div className="draft-row expense-row" key={index}>
                   <span className="draft-index">#{index + 1}</span>
                   <input
-                    className="input"
+                    className="input audit-cell-description"
                     aria-label={`Deskripsi pengeluaran #${index + 1}`}
                     placeholder="Deskripsi"
                     value={item.description}
@@ -521,7 +525,7 @@ export function AuditPanel({
                     disabled={auditLoading}
                   />
                   <input
-                    className="input"
+                    className="input audit-cell-category"
                     aria-label={`Kategori pengeluaran #${index + 1} (opsional)`}
                     placeholder="Kategori (opsional)"
                     value={item.category}
@@ -529,7 +533,7 @@ export function AuditPanel({
                     disabled={auditLoading}
                   />
                   <input
-                    className="input mono"
+                    className="input mono audit-cell-amount"
                     aria-label={`Nominal pengeluaran #${index + 1} (IDRX)`}
                     placeholder="Nominal IDRX"
                     inputMode="decimal"
@@ -539,7 +543,7 @@ export function AuditPanel({
                   />
                   <button
                     type="button"
-                    className="icon-btn danger"
+                    className="icon-btn danger audit-cell-remove"
                     title="Hapus pengeluaran"
                     aria-label={`Hapus pengeluaran #${index + 1}`}
                     onClick={() =>
@@ -587,11 +591,22 @@ export function AuditPanel({
             title="Hasil AI Audit & Attestation"
             description="Risk score 0–100, temuan Bahasa Indonesia, reportHash, dan signature siap on-chain."
             actions={
-              result ? (
-                <Badge tone={result.signed ? "emerald" : "amber"} dot>
-                  {result.signed ? "Signed" : "Unsigned"}
-                </Badge>
-              ) : null
+              <>
+                {result ? (
+                  <Badge tone={result.signed ? "emerald" : "amber"} dot>
+                    {result.signed ? "Signed" : "Unsigned"}
+                  </Badge>
+                ) : null}
+                {result ? (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => onNavigate("escrow")}
+                  >
+                    Buka tab Escrow <ArrowRight size={12} />
+                  </button>
+                ) : null}
+              </>
             }
           >
             {auditLoading ? (
@@ -703,7 +718,12 @@ export function AuditPanel({
                     {submitting ? "Mengirim ke GreenCSRVault..." : "Submit Milestone to Vault"}
                   </button>
                   {submitDisabledReason ? (
-                    <p className="action-help">{submitDisabledReason}</p>
+                    <p
+                      className="action-help action-hint"
+                      title={submitDisabledReason}
+                    >
+                      {shortStatusReason(submitDisabledReason)}
+                    </p>
                   ) : (
                     <p className="action-help">
                       Memanggil <code>submitMilestone(programId, milestoneId, att, sig)</code> dari wallet
@@ -712,10 +732,19 @@ export function AuditPanel({
                   )}
                   {submitError ? <Notice tone="rose">{submitError}</Notice> : null}
                   {submitSuccess ? (
-                    <Notice tone="emerald">
-                      <CheckCircle2 size={15} />
-                      <span>{submitSuccess}</span>
-                    </Notice>
+                    <>
+                      <Notice tone="emerald">
+                        <CheckCircle2 size={15} />
+                        <span>{submitSuccess}</span>
+                      </Notice>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => onNavigate("escrow")}
+                      >
+                        Lihat milestone di tab Escrow <ArrowRight size={12} />
+                      </button>
+                    </>
                   ) : null}
                 </div>
               </>
