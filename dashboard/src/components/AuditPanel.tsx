@@ -1,17 +1,4 @@
-import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  FileText,
-  Play,
-  Plus,
-  RefreshCw,
-  Send,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-} from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -32,6 +19,7 @@ import {
   formatTimestamp,
   parseIdrxToBase,
   parseSafeIntegerInput,
+  riskTierLabel,
   riskTierTone,
   shortStatusReason,
 } from "../lib/format";
@@ -58,6 +46,16 @@ interface AuditFormState {
   rabItems: RabDraft[];
   expenses: ExpenseDraft[];
   notes: string;
+}
+
+const FIXTURE_SUMMARIES: Record<string, string> = {
+  lpj_low_risk: "Sesuai RAB, tanpa duplikasi.",
+  lpj_medium_risk: "Melebihi pagu, ada duplikasi.",
+  lpj_high_risk: "Hiburan, tunai tanpa nota.",
+};
+
+function fixtureSummary(fixture: LpjFixture): string {
+  return FIXTURE_SUMMARIES[fixture.id] ?? fixture.description;
 }
 
 function fallbackForm(): AuditFormState {
@@ -101,35 +99,35 @@ function buildLpjPayload(form: AuditFormState): LpjAuditRequest {
   const programId = parseSafeIntegerInput(form.programId, "Program ID", { min: 1 });
   const milestoneId = parseSafeIntegerInput(form.milestoneId, "Milestone ID", { min: 0 });
   const nonce = parseSafeIntegerInput(form.nonce, "Nonce", { min: 0 });
-  const deadlineSeconds = parseSafeIntegerInput(form.deadlineSeconds, "Deadline (detik)", {
+  const deadlineSeconds = parseSafeIntegerInput(form.deadlineSeconds, "Deadline (s)", {
     min: 1,
     max: 31_536_000,
   });
 
-  if (form.rabItems.length === 0) throw new Error("Minimal satu item RAB diperlukan.");
-  if (form.expenses.length === 0) throw new Error("Minimal satu pengeluaran diperlukan.");
+  if (form.rabItems.length === 0) throw new Error("At least one RAB item is required.");
+  if (form.expenses.length === 0) throw new Error("At least one expense is required.");
 
   const rabItems = form.rabItems.map((item, index) => {
     const category = item.category.trim();
-    if (!category) throw new Error(`Kategori RAB #${index + 1} wajib diisi.`);
+    if (!category) throw new Error(`RAB category #${index + 1} is required.`);
     const base = parseIdrxToBase(item.maxAmount);
-    if (base <= 0n) throw new Error(`Pagu RAB #${index + 1} harus > 0 IDRX.`);
+    if (base <= 0n) throw new Error(`RAB budget #${index + 1} must be greater than 0 IDRX.`);
     return {
       category,
       description: item.description.trim(),
-      maxAmount: bigintToJsonNumber(base, `Pagu RAB #${index + 1}`),
+      maxAmount: bigintToJsonNumber(base, `RAB budget #${index + 1}`),
     };
   });
 
   const expenses = form.expenses.map((item, index) => {
     const description = item.description.trim();
-    if (!description) throw new Error(`Deskripsi pengeluaran #${index + 1} wajib diisi.`);
+    if (!description) throw new Error(`Expense description #${index + 1} is required.`);
     const base = parseIdrxToBase(item.amount);
-    if (base <= 0n) throw new Error(`Nominal pengeluaran #${index + 1} harus > 0 IDRX.`);
+    if (base <= 0n) throw new Error(`Expense amount #${index + 1} must be greater than 0 IDRX.`);
     return {
       description,
       category: item.category.trim() || null,
-      amount: bigintToJsonNumber(base, `Nominal pengeluaran #${index + 1}`),
+      amount: bigintToJsonNumber(base, `Expense amount #${index + 1}`),
     };
   });
 
@@ -249,16 +247,16 @@ export function AuditPanel({
   };
 
   const submitDisabledReason = (() => {
-    if (!result) return "Jalankan AI audit terlebih dahulu.";
+    if (!result) return "Run an AI audit first.";
     if (!result.signed || !result.signature) {
-      return "Backend belum menandatangani attestation (unsigned). Isi NLP_AUDITOR_PRIVATE_KEY dan ATTESTATION_GATE_ADDRESS di ai-auditor/.env.";
+      return "Attestation is unsigned. Configure the AI Auditor signer and gate address.";
     }
-    if (!wallet.account) return "Hubungkan wallet beneficiary terlebih dahulu.";
+    if (!wallet.account) return "Connect a beneficiary wallet first.";
     if (!wallet.isCorrectChain) {
-      return `Pindah ke jaringan ${appConfig.network.name} (${appConfig.chainId}) terlebih dahulu.`;
+      return `Switch to ${appConfig.network.name} (${appConfig.chainId}) first.`;
     }
     if (!appConfig.addresses.vault) {
-      return "VITE_GREEN_CSR_VAULT_ADDRESS belum diatur di dashboard/.env.";
+      return "Vault address is not configured in dashboard/.env.";
     }
     return null;
   })();
@@ -267,19 +265,19 @@ export function AuditPanel({
     setSubmitError(null);
     setSubmitSuccess(null);
     if (!result || !result.signed || !result.signature) {
-      setSubmitError(submitDisabledReason ?? "Signature belum tersedia.");
+      setSubmitError(submitDisabledReason ?? "Signature is not available.");
       return;
     }
     if (!wallet.signer || !wallet.account) {
-      setSubmitError("Hubungkan wallet beneficiary terlebih dahulu.");
+      setSubmitError("Connect a beneficiary wallet first.");
       return;
     }
     if (!wallet.isCorrectChain) {
-      setSubmitError(`Pindah ke jaringan ${appConfig.network.name} (${appConfig.chainId}) terlebih dahulu.`);
+      setSubmitError(`Switch to ${appConfig.network.name} (${appConfig.chainId}) first.`);
       return;
     }
     if (!appConfig.addresses.vault) {
-      setSubmitError("VITE_GREEN_CSR_VAULT_ADDRESS belum diatur di dashboard/.env.");
+      setSubmitError("Vault address is not configured in dashboard/.env.");
       return;
     }
 
@@ -303,7 +301,7 @@ export function AuditPanel({
       );
       await tx.wait();
       setSubmitSuccess(
-        `Milestone #${attestation.milestoneId} program #${attestation.programId} berhasil disubmit ke GreenCSRVault.`,
+        `Milestone #${attestation.milestoneId} for program #${attestation.programId} submitted on-chain.`,
       );
       onChainChange();
     } catch (submitFailure) {
@@ -317,13 +315,11 @@ export function AuditPanel({
 
   return (
     <Panel
-      icon={<Sparkles size={19} />}
-      eyebrow="Off-chain Intelligence"
-      title="AI LPJ Pre-Auditor"
-      description="Fixture dari FastAPI ai-auditor, engine heuristik deterministik, lalu signature EIP-712 untuk submitMilestone."
+      title="AI LPJ Auditor"
+      description="Pre-audit LPJ reports against budget and sign attestations."
       actions={
         <>
-          <Badge tone="neutral" title="Base URL backend FastAPI">
+          <Badge tone="neutral" title="FastAPI base URL">
             {appConfig.apiBaseUrl}
           </Badge>
           <button
@@ -332,32 +328,23 @@ export function AuditPanel({
             onClick={() => void loadFixtures()}
             disabled={fixturesLoading}
           >
-            {fixturesLoading ? <Spinner size={12} /> : <RefreshCw size={12} />}
-            Muat ulang fixture
+            {fixturesLoading ? <Spinner size={12} /> : <RefreshCw size={14} />}
+            Refresh
           </button>
         </>
       }
     >
       <div className="audit-grid">
-        <div className="subcard">
-          <div className="subcard-head">
-            <div>
-              <h3>
-                <FileText size={14} /> Fixture & Input LPJ
-              </h3>
-              <p>Pilih salah satu fixture atau edit rincian RAB dan pengeluaran secara langsung.</p>
-            </div>
-          </div>
-
+        <SubCard title="Expense Verification" description="Choose a fixture or edit the LPJ directly.">
           {fixturesLoading ? (
             <div className="loading-row">
-              <Spinner size={15} /> Memuat fixture dari ai-auditor…
+              <Spinner size={15} /> Loading fixtures from ai-auditor…
             </div>
           ) : fixturesError ? (
             <Notice tone="rose">
-              Gagal mengambil fixture: {fixturesError}
+              Failed to load fixtures: {fixturesError}
               <button type="button" className="link-btn inline-link" onClick={() => void loadFixtures()}>
-                Coba lagi
+                Retry
               </button>
             </Notice>
           ) : (
@@ -372,10 +359,12 @@ export function AuditPanel({
                   <span className="fixture-top">
                     <strong>{fixture.title}</strong>
                     <Badge tone={riskTierTone(fixture.expectedRiskTier)}>
-                      {fixture.expectedRiskTier.toUpperCase()}
+                      {riskTierLabel(fixture.expectedRiskTier)}
                     </Badge>
                   </span>
-                  <span className="fixture-desc">{fixture.description}</span>
+                  <span className="fixture-desc" title={fixture.description}>
+                    {fixtureSummary(fixture)}
+                  </span>
                 </button>
               ))}
             </div>
@@ -385,7 +374,7 @@ export function AuditPanel({
             <label className="field">
               <span className="field-label">Program ID</span>
               <input
-                className="input mono"
+                className="input"
                 inputMode="numeric"
                 value={form.programId}
                 onChange={(event) => setForm((current) => ({ ...current, programId: event.target.value }))}
@@ -395,7 +384,7 @@ export function AuditPanel({
             <label className="field">
               <span className="field-label">Milestone ID</span>
               <input
-                className="input mono"
+                className="input"
                 inputMode="numeric"
                 value={form.milestoneId}
                 onChange={(event) => setForm((current) => ({ ...current, milestoneId: event.target.value }))}
@@ -405,7 +394,7 @@ export function AuditPanel({
             <label className="field">
               <span className="field-label">Nonce</span>
               <input
-                className="input mono"
+                className="input"
                 inputMode="numeric"
                 value={form.nonce}
                 onChange={(event) => setForm((current) => ({ ...current, nonce: event.target.value }))}
@@ -413,9 +402,9 @@ export function AuditPanel({
               />
             </label>
             <label className="field">
-              <span className="field-label">Deadline (detik)</span>
+              <span className="field-label">Deadline (s)</span>
               <input
-                className="input mono"
+                className="input"
                 inputMode="numeric"
                 value={form.deadlineSeconds}
                 onChange={(event) =>
@@ -428,7 +417,7 @@ export function AuditPanel({
 
           <div className="field-group">
             <div className="field-group-head">
-              <span className="field-label">RAB Items (pagu dalam IDRX)</span>
+              <span className="field-label">Budget (RAB, IDRX)</span>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -440,7 +429,7 @@ export function AuditPanel({
                 }
                 disabled={auditLoading}
               >
-                <Plus size={12} /> Tambah RAB
+                <Plus size={14} /> Add RAB
               </button>
             </div>
             <div className="draft-list">
@@ -449,24 +438,24 @@ export function AuditPanel({
                   <span className="draft-index">RAB #{index + 1}</span>
                   <input
                     className="input audit-cell-category"
-                    aria-label={`Kategori RAB #${index + 1}`}
-                    placeholder="Kategori"
+                    aria-label={`RAB category #${index + 1}`}
+                    placeholder="Category"
                     value={item.category}
                     onChange={(event) => updateRab(index, { category: event.target.value })}
                     disabled={auditLoading}
                   />
                   <input
                     className="input audit-cell-description"
-                    aria-label={`Deskripsi RAB #${index + 1}`}
-                    placeholder="Deskripsi"
+                    aria-label={`RAB description #${index + 1}`}
+                    placeholder="Description"
                     value={item.description}
                     onChange={(event) => updateRab(index, { description: event.target.value })}
                     disabled={auditLoading}
                   />
                   <input
-                    className="input mono audit-cell-amount"
-                    aria-label={`Pagu RAB #${index + 1} (IDRX)`}
-                    placeholder="Pagu IDRX"
+                    className="input audit-cell-amount"
+                    aria-label={`RAB budget #${index + 1} (IDRX)`}
+                    placeholder="Budget IDRX"
                     inputMode="decimal"
                     value={item.maxAmount}
                     onChange={(event) => updateRab(index, { maxAmount: event.target.value })}
@@ -475,8 +464,8 @@ export function AuditPanel({
                   <button
                     type="button"
                     className="icon-btn danger audit-cell-remove"
-                    title="Hapus RAB item"
-                    aria-label={`Hapus RAB item #${index + 1}`}
+                    title="Remove RAB item"
+                    aria-label={`Remove RAB item #${index + 1}`}
                     onClick={() =>
                       setForm((current) => ({
                         ...current,
@@ -494,7 +483,7 @@ export function AuditPanel({
 
           <div className="field-group">
             <div className="field-group-head">
-              <span className="field-label">Expenses (nominal dalam IDRX)</span>
+              <span className="field-label">Expenses (IDRX)</span>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -509,7 +498,7 @@ export function AuditPanel({
                 }
                 disabled={auditLoading}
               >
-                <Plus size={12} /> Tambah Pengeluaran
+                <Plus size={14} /> Add Expense
               </button>
             </div>
             <div className="draft-list">
@@ -518,24 +507,24 @@ export function AuditPanel({
                   <span className="draft-index">#{index + 1}</span>
                   <input
                     className="input audit-cell-description"
-                    aria-label={`Deskripsi pengeluaran #${index + 1}`}
-                    placeholder="Deskripsi"
+                    aria-label={`Expense description #${index + 1}`}
+                    placeholder="Description"
                     value={item.description}
                     onChange={(event) => updateExpense(index, { description: event.target.value })}
                     disabled={auditLoading}
                   />
                   <input
                     className="input audit-cell-category"
-                    aria-label={`Kategori pengeluaran #${index + 1} (opsional)`}
-                    placeholder="Kategori (opsional)"
+                    aria-label={`Expense category #${index + 1} (optional)`}
+                    placeholder="Category (optional)"
                     value={item.category}
                     onChange={(event) => updateExpense(index, { category: event.target.value })}
                     disabled={auditLoading}
                   />
                   <input
-                    className="input mono audit-cell-amount"
-                    aria-label={`Nominal pengeluaran #${index + 1} (IDRX)`}
-                    placeholder="Nominal IDRX"
+                    className="input audit-cell-amount"
+                    aria-label={`Expense amount #${index + 1} (IDRX)`}
+                    placeholder="Amount IDRX"
                     inputMode="decimal"
                     value={item.amount}
                     onChange={(event) => updateExpense(index, { amount: event.target.value })}
@@ -544,8 +533,8 @@ export function AuditPanel({
                   <button
                     type="button"
                     className="icon-btn danger audit-cell-remove"
-                    title="Hapus pengeluaran"
-                    aria-label={`Hapus pengeluaran #${index + 1}`}
+                    title="Remove expense"
+                    aria-label={`Remove expense #${index + 1}`}
                     onClick={() =>
                       setForm((current) => ({
                         ...current,
@@ -562,7 +551,7 @@ export function AuditPanel({
           </div>
 
           <label className="field">
-            <span className="field-label">Catatan LPJ</span>
+            <span className="field-label">LPJ Notes</span>
             <textarea
               className="input textarea"
               rows={3}
@@ -581,15 +570,15 @@ export function AuditPanel({
             onClick={() => void handleRunAudit()}
             disabled={auditLoading}
           >
-            {auditLoading ? <Spinner size={14} /> : <Play size={14} />}
-            {auditLoading ? "Menjalankan AI audit..." : "Run AI Audit & Sign (EIP-712)"}
+            {auditLoading ? <Spinner size={14} /> : null}
+            {auditLoading ? "Running audit..." : "Run AI Audit"}
           </button>
-        </div>
+        </SubCard>
 
         <div className="stack">
           <SubCard
-            title="Hasil AI Audit & Attestation"
-            description="Risk score 0–100, temuan Bahasa Indonesia, reportHash, dan signature siap on-chain."
+            title="Attestation Output"
+            description="Risk score, findings, and signed attestation."
             actions={
               <>
                 {result ? (
@@ -603,7 +592,7 @@ export function AuditPanel({
                     className="btn btn-secondary btn-sm"
                     onClick={() => onNavigate("escrow")}
                   >
-                    Buka tab Escrow <ArrowRight size={12} />
+                    Open Escrow <ArrowRight size={14} />
                   </button>
                 ) : null}
               </>
@@ -611,28 +600,27 @@ export function AuditPanel({
           >
             {auditLoading ? (
               <div className="loading-row">
-                <Spinner size={16} /> Memanggil POST /audit/lpj…
+                <Spinner size={16} /> Running AI audit…
               </div>
             ) : !result ? (
-              <EmptyState icon={<Sparkles size={20} />} title="Belum ada hasil audit">
-                Pilih fixture atau isi form di sebelah kiri, lalu jalankan audit. Panel ini tetap dapat
-                dipanggil meskipun wallet belum terhubung.
+              <EmptyState title="No audit yet">
+                Select a fixture or fill the form, then run an audit. Works without a wallet.
               </EmptyState>
             ) : (
               <>
                 <div className={`risk-summary tier-${resultTier ?? "low"}`}>
                   <div className="score-col">
-                    <span className="score-big mono">{result.riskScore}</span>
+                    <span className="score-big">{result.riskScore}</span>
                     <span className="score-denom">/100</span>
                   </div>
                   <div className="risk-detail">
                     <div className="risk-badges">
                       <Badge tone={riskTierTone(result.riskTier)} dot>
-                        {result.riskTier.toUpperCase()} RISK
+                        {riskTierLabel(result.riskTier)}
                       </Badge>
                       <span className="muted-inline">Engine: {result.engineMode}</span>
                     </div>
-                    <div className="risk-bar" aria-label={`Risk score ${result.riskScore} dari 100`}>
+                    <div className="risk-bar" aria-label={`Risk score ${result.riskScore} of 100`}>
                       <div
                         className={`risk-fill ${result.riskTier}`}
                         style={{ width: `${Math.min(100, Math.max(0, result.riskScore))}%` }}
@@ -643,17 +631,15 @@ export function AuditPanel({
 
                 {result.signed ? (
                   <div className="signed-line">
-                    <ShieldCheck size={14} />
-                    <span>Attestation ditandatangani EIP-712.</span>
-                    {result.signer ? <code className="mono">{result.signer}</code> : null}
+                    <span>Signed EIP-712 attestation.</span>
+                    {result.signer ? <code>{result.signer}</code> : null}
                   </div>
                 ) : (
                   <Notice tone="amber">
-                    <ShieldAlert size={15} />
                     <span>
                       <strong>Unsigned:</strong>{" "}
                       {result.signingSkippedReason ??
-                        "Backend belum mengembalikan signature. Submit ke vault membutuhkan signature."}
+                        "Backend returned no signature. Submitting to the vault requires a signature."}
                     </span>
                   </Notice>
                 )}
@@ -664,7 +650,7 @@ export function AuditPanel({
                   </div>
                   {result.findings.length === 0 ? (
                     <div className="finding-ok">
-                      <CheckCircle2 size={14} /> Tidak ada temuan risiko.
+                      <CheckCircle2 size={14} /> No risk findings.
                     </div>
                   ) : (
                     <ul className="findings-list">
@@ -681,19 +667,19 @@ export function AuditPanel({
                 <div className="kv-grid">
                   <div className="meta-item">
                     <span>Program ID</span>
-                    <strong className="mono">{result.attestation.programId}</strong>
+                    <strong>{result.attestation.programId}</strong>
                   </div>
                   <div className="meta-item">
                     <span>Milestone ID</span>
-                    <strong className="mono">{result.attestation.milestoneId}</strong>
+                    <strong>{result.attestation.milestoneId}</strong>
                   </div>
                   <div className="meta-item">
                     <span>Nonce</span>
-                    <strong className="mono">{result.attestation.nonce}</strong>
+                    <strong>{result.attestation.nonce}</strong>
                   </div>
                   <div className="meta-item">
                     <span>Deadline</span>
-                    <strong className="mono">{formatTimestamp(result.attestation.deadline)}</strong>
+                    <strong>{formatTimestamp(result.attestation.deadline)}</strong>
                   </div>
                 </div>
 
@@ -702,7 +688,7 @@ export function AuditPanel({
                 <HashLine
                   label="Signature (65-byte hex)"
                   value={result.signature}
-                  emptyText="Unsigned — belum ada signature dari backend"
+                  emptyText="Unsigned — no signature from backend"
                 />
                 <HashLine label="Signer" value={result.signer} />
 
@@ -712,24 +698,16 @@ export function AuditPanel({
                     className="btn btn-primary btn-block"
                     onClick={() => void handleSubmitMilestone()}
                     disabled={submitting || submitDisabledReason !== null}
-                    title={submitDisabledReason ?? "Kirim attestation ke GreenCSRVault.submitMilestone"}
+                    title={submitDisabledReason ?? "Submit attestation on-chain."}
                   >
-                    {submitting ? <Spinner size={14} /> : <Send size={14} />}
-                    {submitting ? "Mengirim ke GreenCSRVault..." : "Submit Milestone to Vault"}
+                    {submitting ? <Spinner size={14} /> : null}
+                    {submitting ? "Submitting milestone..." : "Submit Milestone"}
                   </button>
                   {submitDisabledReason ? (
-                    <p
-                      className="action-help action-hint"
-                      title={submitDisabledReason}
-                    >
+                    <p className="action-help action-hint" title={submitDisabledReason}>
                       {shortStatusReason(submitDisabledReason)}
                     </p>
-                  ) : (
-                    <p className="action-help">
-                      Memanggil <code>submitMilestone(programId, milestoneId, att, sig)</code> dari wallet
-                      beneficiary.
-                    </p>
-                  )}
+                  ) : null}
                   {submitError ? <Notice tone="rose">{submitError}</Notice> : null}
                   {submitSuccess ? (
                     <>
@@ -742,7 +720,7 @@ export function AuditPanel({
                         className="btn btn-secondary btn-sm"
                         onClick={() => onNavigate("escrow")}
                       >
-                        Lihat milestone di tab Escrow <ArrowRight size={12} />
+                        View in Escrow <ArrowRight size={14} />
                       </button>
                     </>
                   ) : null}

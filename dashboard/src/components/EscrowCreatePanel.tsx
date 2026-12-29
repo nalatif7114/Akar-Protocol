@@ -1,4 +1,4 @@
-import { FilePlus2, Plus, ShieldCheck, Trash2, UserCheck, Wallet } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { getAddress, type Signer } from "ethers";
 import { useMemo, useState } from "react";
 
@@ -73,11 +73,11 @@ export function EscrowCreatePanel({
 
   const requireSigner = (): Signer | null => {
     if (!wallet.signer || !wallet.account) {
-      setError("Hubungkan wallet terlebih dahulu untuk mengirim transaksi.");
+      setError("Connect a wallet to send transactions.");
       return null;
     }
     if (!wallet.isCorrectChain) {
-      setError(`Pindah ke jaringan ${appConfig.network.name} (${appConfig.chainId}) terlebih dahulu.`);
+      setError(`Switch to ${appConfig.network.name} (${appConfig.chainId}) first.`);
       return null;
     }
     return wallet.signer;
@@ -110,30 +110,30 @@ export function EscrowCreatePanel({
     const signer = requireSigner();
     if (!signer || !wallet.account) return;
     if (!appConfig.addresses.vault || !appConfig.addresses.token) {
-      setError("Alamat vault atau token MockIDRX belum diatur di dashboard/.env.");
+      setError("Vault or MockIDRX address is not configured in dashboard/.env.");
       return;
     }
 
     try {
       const beneficiaryAddress = getAddress(beneficiary.trim());
       const treasuryAddress = getAddress(treasury.trim());
-      const normal = parseSafeIntegerInput(normalWindow, "Normal challenge window", { min: 1 });
-      const extended = parseSafeIntegerInput(extendedWindow, "Extended challenge window", { min: 1 });
+      const normal = parseSafeIntegerInput(normalWindow, "Challenge window", { min: 1 });
+      const extended = parseSafeIntegerInput(extendedWindow, "Extended window", { min: 1 });
       if (extended < normal) {
-        throw new Error("Extended challenge window harus >= normal challenge window.");
+        throw new Error("Extended window must be >= the challenge window.");
       }
       const bondBase = parseIdrxToBase(challengeBond);
-      if (bondBase <= 0n) throw new Error("Challenge bond harus > 0 IDRX.");
-      if (milestones.length === 0) throw new Error("Minimal satu milestone diperlukan.");
+      if (bondBase <= 0n) throw new Error("Bond must be greater than 0 IDRX.");
+      if (milestones.length === 0) throw new Error("At least one milestone is required.");
 
       const now = Math.floor(Date.now() / 1000);
       const amounts: bigint[] = [];
       const deadlines: bigint[] = [];
       milestones.forEach((draft, index) => {
         const amount = parseIdrxToBase(draft.amount);
-        if (amount <= 0n) throw new Error(`Nominal milestone #${index} harus > 0 IDRX.`);
-        const deadline = parseLocalDateTimeToSeconds(draft.deadline, `Deadline milestone #${index}`);
-        if (deadline <= now) throw new Error(`Deadline milestone #${index} harus di masa depan.`);
+        if (amount <= 0n) throw new Error(`Milestone #${index} amount must be greater than 0 IDRX.`);
+        const deadline = parseLocalDateTimeToSeconds(draft.deadline, `Milestone #${index} deadline`);
+        if (deadline <= now) throw new Error(`Milestone #${index} deadline must be in the future.`);
         amounts.push(amount);
         deadlines.push(BigInt(deadline));
       });
@@ -162,7 +162,7 @@ export function EscrowCreatePanel({
       await createTx.wait();
 
       setSuccess(
-        `Program baru dibuat (${shortenHash(createTx.hash, 12, 10)}) dengan total ${formatIDRX(total)}.`,
+        `Program created (${shortenHash(createTx.hash, 12, 10)}) with total ${formatIDRX(total)}.`,
       );
       await onProgramCreated();
     } catch (createError) {
@@ -178,7 +178,7 @@ export function EscrowCreatePanel({
     const signer = requireSigner();
     if (!signer) return;
     if (!appConfig.addresses.sbt) {
-      setError("Alamat BeneficiarySBT belum diatur di dashboard/.env.");
+      setError("BeneficiarySBT address is not configured in dashboard/.env.");
       return;
     }
     setActionKey("verify-sbt");
@@ -187,7 +187,7 @@ export function EscrowCreatePanel({
       const sbt = getSbtContract(signer);
       const tx = await sbt.mint(target);
       await tx.wait();
-      setSuccess(`SBT berhasil di-mint untuk ${target} (${shortenHash(tx.hash, 12, 10)}).`);
+      setSuccess(`SBT minted for ${target} (${shortenHash(tx.hash, 12, 10)}).`);
       onChainChanged();
     } catch (verifyError) {
       setError(decodeContractError(verifyError, ABI_INTERFACES));
@@ -203,15 +203,14 @@ export function EscrowCreatePanel({
       <div className="subcard">
         <div className="subcard-head">
           <div>
-            <h3>Create Program</h3>
-            <p>Approve MockIDRX lalu createProgram. Program ID dimulai dari 1.</p>
+            <h3>New Program</h3>
+            <p>Create a milestone escrow program.</p>
           </div>
-          <span className="balance-pill" title="Saldo MockIDRX wallet">
-            <Wallet size={12} />
+          <span className="balance-pill" title="Wallet MockIDRX balance">
             {!appConfig.addresses.token
-              ? "Token belum diatur"
+              ? "Token not configured"
               : !wallet.account
-                ? "Wallet belum terhubung"
+                ? "Wallet not connected"
                 : tokenBalance !== null
                   ? formatIDRX(tokenBalance)
                   : "—"}
@@ -223,7 +222,7 @@ export function EscrowCreatePanel({
 
         <div className="form-grid">
           <label className="field">
-            <span className="field-label">Beneficiary (wajib punya SBT)</span>
+            <span className="field-label">Beneficiary (SBT required)</span>
             <input
               className="input mono"
               placeholder="0x…"
@@ -246,9 +245,9 @@ export function EscrowCreatePanel({
 
         <div className="form-grid cols-3">
           <label className="field">
-            <span className="field-label">Normal window (detik)</span>
+            <span className="field-label">Challenge window (s)</span>
             <input
-              className="input mono"
+              className="input"
               inputMode="numeric"
               value={normalWindow}
               onChange={(event) => setNormalWindow(event.target.value)}
@@ -256,9 +255,9 @@ export function EscrowCreatePanel({
             />
           </label>
           <label className="field">
-            <span className="field-label">Extended window (detik)</span>
+            <span className="field-label">Extended window (s)</span>
             <input
-              className="input mono"
+              className="input"
               inputMode="numeric"
               value={extendedWindow}
               onChange={(event) => setExtendedWindow(event.target.value)}
@@ -266,9 +265,9 @@ export function EscrowCreatePanel({
             />
           </label>
           <label className="field">
-            <span className="field-label">Challenge bond (IDRX)</span>
+            <span className="field-label">Bond (IDRX)</span>
             <input
-              className="input mono"
+              className="input"
               inputMode="decimal"
               value={challengeBond}
               onChange={(event) => setChallengeBond(event.target.value)}
@@ -279,9 +278,9 @@ export function EscrowCreatePanel({
 
         <div className="field-group">
           <div className="field-group-head">
-            <span className="field-label">Milestones (amount IDRX + deadline)</span>
+            <span className="field-label">Milestones</span>
             <button type="button" className="btn btn-secondary btn-sm" onClick={addMilestone} disabled={busy}>
-              <Plus size={12} /> Tambah
+              <Plus size={14} /> Add
             </button>
           </div>
           <div className="draft-list">
@@ -289,9 +288,9 @@ export function EscrowCreatePanel({
               <div className="draft-row" key={index}>
                 <span className="draft-index">#{index}</span>
                 <label className="field">
-                  <span className="field-label">Nominal (IDRX)</span>
+                  <span className="field-label">Amount (IDRX)</span>
                   <input
-                    className="input mono"
+                    className="input"
                     inputMode="decimal"
                     value={draft.amount}
                     onChange={(event) => updateMilestone(index, { amount: event.target.value })}
@@ -311,8 +310,8 @@ export function EscrowCreatePanel({
                 <button
                   type="button"
                   className="icon-btn danger"
-                  title="Hapus milestone"
-                  aria-label={`Hapus milestone ${index}`}
+                  title="Remove milestone"
+                  aria-label={`Remove milestone #${index}`}
                   onClick={() => removeMilestone(index)}
                   disabled={busy || milestones.length <= 1}
                 >
@@ -326,42 +325,37 @@ export function EscrowCreatePanel({
         <div className="create-footer">
           <div className="total-chip">
             <span>Total budget</span>
-            <strong className="mono">{formatIDRX(totalBudget)}</strong>
+            <strong>{formatIDRX(totalBudget)}</strong>
           </div>
           <button
             type="button"
             className="btn btn-primary"
             onClick={() => void handleCreateProgram()}
             disabled={busy || !wallet.account}
-            title={!wallet.account ? "Hubungkan wallet terlebih dahulu." : undefined}
+            title={!wallet.account ? "Connect a wallet first." : undefined}
           >
-            {busy ? <Spinner size={13} /> : <FilePlus2 size={14} />}
+            {busy ? <Spinner size={13} /> : null}
             {actionKey === "create-approve"
-              ? "Approve IDRX..."
+              ? "Approving IDRX..."
               : actionKey === "create-program"
-                ? "Membuat program..."
-                : "Approve + Create Program"}
+                ? "Creating program..."
+                : "Create Program"}
           </button>
         </div>
-        <p className="action-help">
-          Jika allowance IDRX kurang, dashboard otomatis meminta approve sebesar total budget sebelum
-          createProgram.
-        </p>
+        <p className="action-help">Requests MockIDRX approval if allowance is low.</p>
       </div>
 
       {hasVerifierRole ? (
         <div className="subcard verifier-card">
           <div className="subcard-head">
             <div>
-              <h3>
-                <ShieldCheck size={14} /> Helper Verifier
-              </h3>
-              <p>Wallet terhubung memiliki VERIFIER_ROLE pada BeneficiarySBT.</p>
+              <h3>Verifier Helper</h3>
+              <p>Connected wallet has VERIFIER_ROLE on BeneficiarySBT.</p>
             </div>
           </div>
           <div className="inline-form">
             <label className="field">
-              <span className="field-label">Alamat beneficiary</span>
+              <span className="field-label">Beneficiary address</span>
               <input
                 className="input mono"
                 placeholder="0x…"
@@ -376,7 +370,7 @@ export function EscrowCreatePanel({
               onClick={() => void handleVerifyBeneficiary()}
               disabled={busy || !verifyAddress.trim()}
             >
-              {actionKey === "verify-sbt" ? <Spinner size={13} /> : <UserCheck size={14} />}
+              {actionKey === "verify-sbt" ? <Spinner size={13} /> : null}
               {actionKey === "verify-sbt" ? "Minting SBT..." : "Verify Beneficiary (Mint SBT)"}
             </button>
           </div>

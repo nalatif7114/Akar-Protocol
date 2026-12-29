@@ -1,4 +1,4 @@
-import { AlertTriangle, Globe, RefreshCw, Wallet, Waves } from "lucide-react";
+import { AlertTriangle, Globe, RefreshCw, Wallet } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { getHealth, type HealthResponse } from "../api";
@@ -24,7 +24,7 @@ export function Topbar({ wallet }: { wallet: WalletState }) {
       setHealthError(null);
     } catch (error) {
       setHealth(null);
-      setHealthError(error instanceof Error ? error.message : "API ai-auditor tidak dapat dihubungi.");
+      setHealthError(error instanceof Error ? error.message : "AI Auditor API unreachable.");
     } finally {
       setHealthLoading(false);
     }
@@ -44,25 +44,22 @@ export function Topbar({ wallet }: { wallet: WalletState }) {
         : "amber"
       : "neutral";
   const apiLabel = healthLoading
-    ? "Memeriksa API"
+    ? "Checking API"
     : healthError
-      ? "AI Auditor Offline"
+      ? "AI Auditor offline"
       : health?.status === "ok"
-        ? "AI Auditor Online"
-        : "AI Auditor Degraded";
+        ? "AI Auditor online"
+        : "AI Auditor degraded";
   const apiTitle = health
-    ? `${appConfig.apiBaseUrl} · mode ${health.auditEngineMode} · NLP signer ${
-        health.nlpAuditorSignerConfigured ? "aktif" : "belum diatur"
-      } · Geo signer ${health.geoOracleSignerConfigured ? "aktif" : "belum diatur"}`
+    ? `${appConfig.apiBaseUrl} · engine ${health.auditEngineMode} · NLP signer ${
+        health.nlpAuditorSignerConfigured ? "configured" : "not configured"
+      } · Geo signer ${health.geoOracleSignerConfigured ? "configured" : "not configured"}`
     : healthError ?? appConfig.apiBaseUrl;
 
   return (
     <header className="topbar">
       <div className="topbar-inner">
         <div className="brand">
-          <div className="brand-mark" aria-hidden="true">
-            <Waves size={21} />
-          </div>
           <div className="brand-copy">
             <strong>Akar Protocol</strong>
             <span>Conditional CSR · Mangrove Vault</span>
@@ -79,10 +76,10 @@ export function Topbar({ wallet }: { wallet: WalletState }) {
               type="button"
               className="icon-btn"
               onClick={() => void loadHealth()}
-              title="Muat ulang status API"
-              aria-label="Muat ulang status API"
+              title="Refresh API status"
+              aria-label="Refresh API status"
             >
-              <RefreshCw size={13} />
+              <RefreshCw size={14} />
             </button>
           </span>
 
@@ -100,7 +97,7 @@ export function Topbar({ wallet }: { wallet: WalletState }) {
                 : `Wallet: ${chainName(wallet.chainId)} (${wallet.chainId}) · Target: ${appConfig.network.name} (${appConfig.chainId})`
             }
           >
-            <Globe size={12} />
+            <Globe size={14} />
             {wallet.chainId === null
               ? `Target ${appConfig.chainId}`
               : `${chainName(wallet.chainId)} · ${wallet.chainId}`}
@@ -113,19 +110,19 @@ export function Topbar({ wallet }: { wallet: WalletState }) {
               onClick={() => void wallet.switchToConfiguredChain()}
               disabled={wallet.switching}
             >
-              {wallet.switching ? <Spinner size={12} /> : <Globe size={12} />}
-              Switch ke {appConfig.network.shortName}
+              {wallet.switching ? <Spinner size={12} /> : null}
+              Switch to {appConfig.network.shortName}
             </button>
           ) : null}
 
           {!wallet.available ? (
-            <Badge tone="neutral" title="Install MetaMask atau wallet EVM lain untuk transaksi on-chain.">
-              Preview · tanpa wallet
+            <Badge tone="neutral" title="Install MetaMask or another EVM wallet to send transactions.">
+              Preview · no wallet
             </Badge>
           ) : wallet.account ? (
             <span
               className="account-chip"
-              title={`${wallet.account}${wallet.isCorrectChain ? "" : " · jaringan wallet belum sesuai"}`}
+              title={`${wallet.account}${wallet.isCorrectChain ? "" : " · wallet network mismatch"}`}
             >
               <span className={`status-dot ${wallet.isCorrectChain ? "dot-emerald" : "dot-amber"}`} />
               <code>{shortenAddress(wallet.account)}</code>
@@ -137,8 +134,8 @@ export function Topbar({ wallet }: { wallet: WalletState }) {
               onClick={() => void wallet.connect()}
               disabled={wallet.connecting}
             >
-              {wallet.connecting ? <Spinner size={12} /> : <Wallet size={13} />}
-              {wallet.connecting ? "Menghubungkan..." : "Connect Wallet"}
+              {wallet.connecting ? <Spinner size={12} /> : <Wallet size={14} />}
+              {wallet.connecting ? "Connecting..." : "Connect Wallet"}
             </button>
           )}
         </div>
@@ -146,10 +143,10 @@ export function Topbar({ wallet }: { wallet: WalletState }) {
 
       {wallet.error ? (
         <div className="topbar-error" role="alert">
-          <AlertTriangle size={13} />
+          <AlertTriangle size={14} />
           <span>{wallet.error}</span>
           <button type="button" className="link-btn" onClick={wallet.clearError}>
-            Tutup
+            Dismiss
           </button>
         </div>
       ) : null}

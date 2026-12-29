@@ -22,7 +22,7 @@ export const MILESTONE_STATUS_TONES: Tone[] = [
   "neutral",
   "amber",
   "amber",
-  "sky",
+  "emerald",
   "emerald",
   "rose",
   "neutral",
@@ -50,6 +50,10 @@ export function riskTierTone(tier: RiskTier): Tone {
   return "rose";
 }
 
+export function riskTierLabel(tier: RiskTier): string {
+  return `${tier.charAt(0).toUpperCase()}${tier.slice(1)} risk`;
+}
+
 export function formatTokenAmount(value: bigint, decimals = IDRX_DECIMALS, maxFractionDigits = 4): string {
   const raw = formatUnits(value, decimals);
   const [whole, fraction = ""] = raw.split(".");
@@ -72,7 +76,7 @@ export function formatIdrxInput(value: bigint): string {
 export function parseIdrxToBase(value: string): bigint {
   const trimmed = value.trim();
   if (!/^\d+(\.\d{1,6})?$/.test(trimmed)) {
-    throw new Error("Nominal IDRX harus angka >= 0 dengan maksimal 6 desimal.");
+    throw new Error("IDRX amount must be a number >= 0 with up to 6 decimals.");
   }
   return parseUnits(trimmed, IDRX_DECIMALS);
 }
@@ -85,11 +89,11 @@ export function parseSafeIntegerInput(
   const { min = 0, max = Number.MAX_SAFE_INTEGER } = options;
   const trimmed = value.trim();
   if (!/^\d+$/.test(trimmed)) {
-    throw new Error(`${label} harus bilangan bulat >= ${min}.`);
+    throw new Error(`${label} must be an integer >= ${min}.`);
   }
   const parsed = Number(trimmed);
   if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) {
-    throw new Error(`${label} di luar batas aman (${min}–${max}).`);
+    throw new Error(`${label} is outside the safe range (${min}–${max}).`);
   }
   return parsed;
 }
@@ -103,7 +107,7 @@ export function tryParseSafeInteger(value: string, min = 0): number | null {
 
 export function bigintToJsonNumber(value: bigint, label: string): number {
   if (value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER)) {
-    throw new Error(`${label} terlalu besar untuk dikirim sebagai angka JSON yang aman.`);
+    throw new Error(`${label} is too large for a safe JSON number.`);
   }
   return Number(value);
 }
@@ -125,10 +129,14 @@ export function shortenMiddle(value: string, start = 10, end = 8): string {
 
 export function shortStatusReason(reason: string | null): string | null {
   if (!reason) return null;
-  if (reason.includes("VITE_")) return "Preview: alamat kontrak belum diatur di banner atas.";
-  if (reason.startsWith("Hubungkan wallet")) return "Hubungkan wallet terlebih dahulu.";
-  if (reason.startsWith("Wallet EVM")) return "Wallet EVM tidak terdeteksi.";
-  if (reason.startsWith("Pindah ke jaringan")) return "Jaringan wallet belum sesuai.";
+  if (reason.includes("VITE_") || reason.includes("not configured")) {
+    return "Preview: contract addresses are not configured (see banner).";
+  }
+  if (reason.startsWith("Connect a wallet") || reason.startsWith("Connect a beneficiary")) {
+    return "Connect a wallet first.";
+  }
+  if (reason.startsWith("No EVM wallet")) return "No EVM wallet detected.";
+  if (reason.startsWith("Switch to")) return "Switch wallet network first.";
   if (reason.length > 72) return `${reason.slice(0, 69).trimEnd()}…`;
   return reason;
 }
@@ -136,7 +144,7 @@ export function shortStatusReason(reason: string | null): string | null {
 export function formatTimestamp(seconds: bigint | number): string {
   const numeric = typeof seconds === "bigint" ? Number(seconds) : seconds;
   if (!Number.isFinite(numeric) || numeric <= 0) return "—";
-  return new Intl.DateTimeFormat("id-ID", {
+  return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(numeric * 1000));
@@ -152,7 +160,7 @@ export function formatCountdown(targetSeconds: bigint | number, nowMs = Date.now
   const target = typeof targetSeconds === "bigint" ? Number(targetSeconds) : targetSeconds;
   if (!Number.isFinite(target) || target <= 0) return "—";
   const diff = Math.floor(target - nowMs / 1000);
-  if (diff <= 0) return "Kedaluwarsa";
+  if (diff <= 0) return "Expired";
   const days = Math.floor(diff / 86400);
   const hours = Math.floor((diff % 86400) / 3600);
   const minutes = Math.floor((diff % 3600) / 60);
@@ -180,70 +188,70 @@ export function toLocalDateTimeInput(unixSeconds: number): string {
 }
 
 export function parseLocalDateTimeToSeconds(value: string, label: string): number {
-  if (!value.trim()) throw new Error(`${label} wajib diisi.`);
+  if (!value.trim()) throw new Error(`${label} is required.`);
   const ms = new Date(value).getTime();
-  if (!Number.isFinite(ms)) throw new Error(`${label} tidak valid.`);
+  if (!Number.isFinite(ms)) throw new Error(`${label} is invalid.`);
   return Math.floor(ms / 1000);
 }
 
 export function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
-  return typeof error === "string" ? error : "Terjadi kesalahan tidak diketahui.";
+  return typeof error === "string" ? error : "Unknown error.";
 }
 
 const CUSTOM_ERROR_MESSAGES: Record<string, string> = {
-  ZeroAddress: "Alamat nol tidak diizinkan.",
-  ZeroAmount: "Nominal harus lebih dari 0.",
-  InvalidProgramConfig: "Konfigurasi challenge window atau challenge bond tidak valid.",
-  InvalidMilestoneArray: "Daftar milestone kosong atau panjangnya tidak cocok.",
-  InvalidDeadline: "Deadline milestone harus di masa depan.",
-  ProgramNotFound: "Program tidak ditemukan.",
-  MilestoneNotFound: "Milestone tidak ditemukan.",
-  NotBeneficiary: "Hanya beneficiary program yang dapat memanggil aksi ini.",
-  BeneficiaryNotVerified: "Beneficiary belum memiliki SBT aktif.",
-  InvalidMilestoneStatus: "Status milestone tidak sesuai untuk aksi ini.",
-  AttestationMismatch: "Attestation tidak cocok dengan program/milestone/parcel.",
-  MilestoneExpired: "Deadline milestone sudah lewat.",
-  MilestoneNotExpired: "Milestone belum melewati deadline.",
-  ChallengeWindowActive: "Challenge window masih terbuka.",
-  ChallengeWindowClosed: "Challenge window sudah ditutup.",
-  ReviewerApprovalRequired: "Milestone risiko medium butuh approval reviewer.",
-  DisputeAlreadyResolved: "Sengketa sudah diputuskan atau milestone bukan Disputed.",
-  SoulboundNonTransferable: "SBT bersifat soulbound dan tidak dapat ditransfer.",
-  AlreadyVerified: "Akun sudah memiliki SBT aktif.",
-  NotVerified: "Akun tidak memiliki SBT aktif.",
-  AttestationExpired: "Attestation sudah kedaluwarsa.",
-  InvalidRiskScore: "Risk score di luar batas 0–100.",
-  InvalidNdviBps: "NDVI bps di luar batas 0–10.000.",
-  NonceAlreadyUsed: "Nonce attestation sudah pernah dipakai untuk program ini.",
-  InvalidSigner: "Signature tidak berasal dari signer dengan role yang benar.",
-  FutureObservation: "observedAt berada di masa depan.",
-  StaleOracleData: "Data oracle terlalu lama (stale).",
-  InvalidOracleAge: "Konfigurasi max oracle age tidak valid.",
-  InvalidVintageYear: "Vintage year harus lebih dari 0.",
-  InvalidThresholdConfig: "Konfigurasi threshold registry tidak valid.",
-  FinalMilestoneNotPaid: "Final milestone program belum berstatus Paid.",
-  ParcelAlreadyClaimed: "Parcel root sudah diklaim sertifikat lain.",
-  CertificateAlreadyMinted: "Sertifikat untuk program & vintage ini sudah ada.",
-  CertificateNotFound: "Sertifikat tidak ditemukan.",
-  CertificateNotActive: "Sertifikat tidak berstatus Active.",
-  CertificateFrozen: "Sertifikat Frozen terkunci dan tidak dapat ditransfer/retire.",
-  NonMonotonicObservation: "observedAt harus lebih baru dari observasi terakhir.",
-  BelowMinNdvi: "NDVI di bawah batas minimum registry.",
-  HotspotLimitExceeded: "Jumlah hotspot melebihi batas maksimum registry.",
-  NoAnomalyDetected: "Data satelit tidak menunjukkan anomali.",
-  ERC20InsufficientBalance: "Saldo IDRX tidak cukup.",
-  ERC20InsufficientAllowance: "Allowance IDRX kurang; setujui terlebih dahulu.",
-  OwnableUnauthorizedAccount: "Hanya owner token yang dapat melakukan aksi ini.",
-  EnforcedPause: "Kontrak sedang dijeda.",
-  ExpectedPause: "Kontrak tidak sedang dijeda.",
-  SafeERC20FailedOperation: "Transfer token ERC-20 gagal.",
-  ERC1155InsufficientBalance: "Saldo sertifikat ERC-1155 tidak cukup.",
-  AccessControlUnauthorizedAccount: "Akun tidak memiliki role yang dibutuhkan.",
+  ZeroAddress: "Zero address is not allowed.",
+  ZeroAmount: "Amount must be greater than 0.",
+  InvalidProgramConfig: "Invalid challenge window or challenge bond configuration.",
+  InvalidMilestoneArray: "Milestone list is empty or lengths do not match.",
+  InvalidDeadline: "Milestone deadline must be in the future.",
+  ProgramNotFound: "Program not found.",
+  MilestoneNotFound: "Milestone not found.",
+  NotBeneficiary: "Only the program beneficiary can call this action.",
+  BeneficiaryNotVerified: "Beneficiary does not hold an active SBT.",
+  InvalidMilestoneStatus: "Milestone status does not allow this action.",
+  AttestationMismatch: "Attestation does not match the program, milestone, or parcel.",
+  MilestoneExpired: "Milestone deadline has passed.",
+  MilestoneNotExpired: "Milestone deadline has not passed.",
+  ChallengeWindowActive: "Challenge window is still open.",
+  ChallengeWindowClosed: "Challenge window is closed.",
+  ReviewerApprovalRequired: "Medium-risk milestone requires reviewer approval.",
+  DisputeAlreadyResolved: "Dispute is already resolved or the milestone is not Disputed.",
+  SoulboundNonTransferable: "SBT is soulbound and cannot be transferred.",
+  AlreadyVerified: "Account already holds an active SBT.",
+  NotVerified: "Account does not hold an active SBT.",
+  AttestationExpired: "Attestation has expired.",
+  InvalidRiskScore: "Risk score is outside 0–100.",
+  InvalidNdviBps: "NDVI bps is outside 0–10,000.",
+  NonceAlreadyUsed: "Attestation nonce was already used for this program.",
+  InvalidSigner: "Signature is not from an authorized role signer.",
+  FutureObservation: "observedAt is in the future.",
+  StaleOracleData: "Oracle data is stale.",
+  InvalidOracleAge: "Invalid max oracle age configuration.",
+  InvalidVintageYear: "Vintage year must be greater than 0.",
+  InvalidThresholdConfig: "Invalid registry threshold configuration.",
+  FinalMilestoneNotPaid: "The program's final milestone is not Paid.",
+  ParcelAlreadyClaimed: "Parcel root is already claimed by another certificate.",
+  CertificateAlreadyMinted: "A certificate for this program and vintage already exists.",
+  CertificateNotFound: "Certificate not found.",
+  CertificateNotActive: "Certificate is not Active.",
+  CertificateFrozen: "Frozen certificate is locked and cannot be transferred or retired.",
+  NonMonotonicObservation: "observedAt must be newer than the last observation.",
+  BelowMinNdvi: "NDVI is below the registry minimum.",
+  HotspotLimitExceeded: "Hotspot count exceeds the registry limit.",
+  NoAnomalyDetected: "Satellite data shows no anomaly.",
+  ERC20InsufficientBalance: "Insufficient IDRX balance.",
+  ERC20InsufficientAllowance: "IDRX allowance is too low; approve first.",
+  OwnableUnauthorizedAccount: "Only the token owner can perform this action.",
+  EnforcedPause: "Contract is paused.",
+  ExpectedPause: "Contract is not paused.",
+  SafeERC20FailedOperation: "ERC-20 token transfer failed.",
+  ERC1155InsufficientBalance: "Insufficient ERC-1155 certificate balance.",
+  AccessControlUnauthorizedAccount: "Account lacks the required role.",
 };
 
 function customErrorMessage(name: string, args: readonly unknown[] = []): string {
-  const base = CUSTOM_ERROR_MESSAGES[name] ?? "Transaksi ditolak oleh kontrak.";
+  const base = CUSTOM_ERROR_MESSAGES[name] ?? "Transaction rejected by contract.";
   const renderedArgs = args
     .map((arg) => {
       if (typeof arg === "string") return shortenAddress(arg);
@@ -288,16 +296,16 @@ function collectErrorData(error: unknown, seen: WeakSet<object>, depth = 0): str
 }
 
 export function decodeContractError(error: unknown, interfaces: Interface[]): string {
-  if (!error) return "Transaksi gagal.";
+  if (!error) return "Transaction failed.";
   if (typeof error === "object") {
     const record = error as { code?: unknown; message?: unknown; shortMessage?: unknown; reason?: unknown };
     const code = String(record.code ?? "");
     const message = typeof record.message === "string" ? record.message : "";
     if (code === "4001" || code === "ACTION_REJECTED" || /user rejected|user denied/i.test(message)) {
-      return "Transaksi ditolak di wallet.";
+      return "Transaction rejected in wallet.";
     }
     if (code === "INSUFFICIENT_FUNDS") {
-      return "Saldo ETH tidak cukup untuk membayar gas.";
+      return "Insufficient ETH to pay gas.";
     }
   }
 

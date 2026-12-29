@@ -169,10 +169,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   } catch (error) {
     if (error instanceof ApiError) throw error;
     if (error instanceof DOMException && error.name === "AbortError") {
-      throw new ApiError("Permintaan ke ai-auditor timeout. Pastikan backend berjalan di port 8001.");
+      throw new ApiError("Request to ai-auditor timed out. Make sure the backend is running on port 8001.");
     }
     throw new ApiError(
-      `Tidak dapat terhubung ke ai-auditor di ${appConfig.apiBaseUrl}. Pastikan FastAPI berjalan di port 8001.`,
+      `Cannot reach ai-auditor at ${appConfig.apiBaseUrl}. Make sure FastAPI is running on port 8001.`,
     );
   } finally {
     window.clearTimeout(timeoutId);

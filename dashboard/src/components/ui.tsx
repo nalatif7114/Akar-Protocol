@@ -27,16 +27,12 @@ export function Spinner({ size = 14 }: { size?: number }) {
 }
 
 export function Panel({
-  icon,
-  eyebrow,
   title,
   description,
   actions,
   children,
   className = "",
 }: {
-  icon: ReactNode;
-  eyebrow: string;
   title: string;
   description?: string;
   actions?: ReactNode;
@@ -46,15 +42,9 @@ export function Panel({
   return (
     <section className={`panel ${className}`}>
       <header className="panel-head">
-        <div className="panel-title-wrap">
-          <div className="panel-icon" aria-hidden="true">
-            {icon}
-          </div>
-          <div className="panel-title-copy">
-            <div className="eyebrow">{eyebrow}</div>
-            <h2>{title}</h2>
-            {description ? <p>{description}</p> : null}
-          </div>
+        <div className="panel-title-copy">
+          <h2>{title}</h2>
+          {description ? <p>{description}</p> : null}
         </div>
         {actions ? <div className="panel-actions">{actions}</div> : null}
       </header>
@@ -79,8 +69,8 @@ export function Notice({
 
 export function CopyButton({
   value,
-  label = "Salin",
-  copiedLabel = "Tersalin",
+  label = "Copy",
+  copiedLabel = "Copied",
 }: {
   value: string;
   label?: string;
@@ -114,7 +104,7 @@ export function CopyButton({
       title={label}
       aria-label={label}
     >
-      {copied ? <Check size={13} /> : <Copy size={13} />}
+      {copied ? <Check size={14} /> : <Copy size={14} />}
       <span aria-live="polite">{copied ? copiedLabel : label}</span>
     </button>
   );
@@ -148,19 +138,14 @@ export function SubCard({
 }
 
 export function EmptyState({
-  icon,
   title,
   children,
 }: {
-  icon: ReactNode;
   title: string;
   children?: ReactNode;
 }) {
   return (
     <div className="empty-state">
-      <div className="empty-icon" aria-hidden="true">
-        {icon}
-      </div>
       <strong>{title}</strong>
       {children ? <p>{children}</p> : null}
     </div>
@@ -180,7 +165,7 @@ export function HashLine({
     <div className="hash-block">
       <div className="hash-head">
         <span className="hash-label">{label}</span>
-        {value ? <CopyButton value={value} label="Salin" /> : null}
+        {value ? <CopyButton value={value} /> : null}
       </div>
       <code className="hash-value">{value || emptyText}</code>
     </div>

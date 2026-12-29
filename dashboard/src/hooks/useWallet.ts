@@ -21,12 +21,12 @@ export interface WalletState {
 function walletErrorMessage(error: unknown): string {
   if (error && typeof error === "object") {
     const record = error as { code?: unknown; message?: unknown };
-    if (String(record.code) === "4001") return "Permintaan wallet ditolak.";
+    if (String(record.code) === "4001") return "Wallet request rejected.";
     if (typeof record.message === "string" && record.message.trim()) {
-      return record.message.split("\n")[0]?.slice(0, 220) ?? "Terjadi kesalahan wallet.";
+      return record.message.split("\n")[0]?.slice(0, 220) ?? "Unexpected wallet error.";
     }
   }
-  return "Terjadi kesalahan wallet.";
+  return "Unexpected wallet error.";
 }
 
 function chainParams() {
@@ -112,7 +112,7 @@ export function useWallet(): WalletState {
   const connect = useCallback(async () => {
     const eth = window.ethereum;
     if (!eth) {
-      setError("Wallet EVM (MetaMask/kompatibel) tidak terdeteksi di browser.");
+      setError("No EVM wallet (MetaMask or compatible) detected in this browser.");
       return;
     }
     setConnecting(true);
@@ -130,7 +130,7 @@ export function useWallet(): WalletState {
   const switchToConfiguredChain = useCallback(async () => {
     const eth = window.ethereum;
     if (!eth) {
-      setError("Wallet EVM tidak tersedia untuk berpindah jaringan.");
+      setError("No EVM wallet available to switch networks.");
       return;
     }
     setSwitching(true);
