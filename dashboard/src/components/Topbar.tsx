@@ -59,12 +59,12 @@ export function Topbar({ wallet }: { wallet: WalletState }) {
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <div className="brand">
+        <a href="#home" className="brand" aria-label="Akar Protocol — back to landing page">
           <div className="brand-copy">
             <strong>Akar Protocol</strong>
             <span>Conditional CSR · Mangrove Vault</span>
           </div>
-        </div>
+        </a>
 
         <div className="topbar-status">
           <span className="status-cluster" title={apiTitle}>
