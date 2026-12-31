@@ -13,19 +13,19 @@ interface PresetSpec {
 const PRESET_SPECS: Record<GeoPreviewPreset, PresetSpec> = {
   healthy: {
     amp: 0.86,
-    accentHex: "#10B981",
+    accentHex: "#059669",
     hotspotCount: 0,
     elevationBias: 0.28,
   },
   degraded: {
     amp: 0.52,
-    accentHex: "#F59E0B",
+    accentHex: "#D97706",
     hotspotCount: 2,
     elevationBias: 0.34,
   },
   fire_hotspot: {
     amp: 0.24,
-    accentHex: "#EF4444",
+    accentHex: "#DC2626",
     hotspotCount: 4,
     elevationBias: 0.4,
   },
@@ -46,8 +46,8 @@ const PARCEL_PAD = HALF + 0.18;
 const DATUM_PAD = PARCEL_PAD + 0.22;
 const DATUM_Y = -0.45;
 const SURFACE_OFFSET = 0.026;
-const BEACON_POLE_HEIGHT = 0.68;
-const BEACON_NODE_Y = BEACON_POLE_HEIGHT + 0.045;
+const BEACON_POLE_HEIGHT = 0.78;
+const BEACON_NODE_Y = BEACON_POLE_HEIGHT + 0.05;
 const SCAN_HEIGHT = 0.95;
 const FIELD_GAIN = 1.42;
 const CAMERA_FOV = 30;
@@ -57,7 +57,7 @@ const CAMERA_TARGET = new THREE.Vector3(0, -0.14, 0);
 const ROT_BASE_Y = -0.3;
 const ROT_LIMIT_Y = 0.14;
 const ROT_LIMIT_X = 0.07;
-const FOG_COLOR = 0xf6faf8;
+const FOG_COLOR = 0xf6f7f6;
 
 function terrainHeight(x: number, z: number, t: number, amp: number): number {
   const edgeX = Math.cos((x / HALF) * (Math.PI * 0.46));
@@ -145,17 +145,18 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
       camera.lookAt(CAMERA_TARGET);
       camera.updateMatrixWorld();
       const distance = camera.position.distanceTo(CAMERA_TARGET);
-      fog.near = distance * 0.94;
-      fog.far = distance * 1.85;
+      fog.near = distance * 0.9;
+      fog.far = distance * 1.52;
     };
     applyCameraFit();
 
     const root = new THREE.Group();
     scene.add(root);
 
-    // Pale terrain skin just below the grid so rear lines read with depth.
+    // Subtle elevation-shaded terrain skin just below the grid so contours read as volume.
     const surfaceGeometry = new THREE.BufferGeometry();
     const surfacePositions = new Float32Array(COLS * COLS * 3);
+    const surfaceColors = new Float32Array(COLS * COLS * 3);
     for (let zi = 0; zi < COLS; zi++) {
       const z = -HALF + (zi / SEGMENTS) * SIZE;
       for (let xi = 0; xi < COLS; xi++) {
@@ -183,12 +184,15 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
       }
     }
     const surfacePosAttr = new THREE.BufferAttribute(surfacePositions, 3);
+    const surfaceColorAttr = new THREE.BufferAttribute(surfaceColors, 3);
     surfaceGeometry.setAttribute("position", surfacePosAttr);
+    surfaceGeometry.setAttribute("color", surfaceColorAttr);
     surfaceGeometry.setIndex(new THREE.BufferAttribute(surfaceIndices, 1));
     const surfaceMaterial = new THREE.MeshBasicMaterial({
       color: "#ffffff",
+      vertexColors: true,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.96,
       depthWrite: true,
       side: THREE.DoubleSide,
     });
@@ -216,7 +220,7 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
     const gridMaterial = new THREE.LineBasicMaterial({
       vertexColors: true,
       transparent: true,
-      opacity: 0.94,
+      opacity: 0.97,
     });
     const gridMesh = new THREE.LineSegments(gridGeometry, gridMaterial);
     gridMesh.renderOrder = 1;
@@ -229,10 +233,10 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
     pointsGeometry.setAttribute("color", pointColAttr);
 
     const pointsMaterial = new THREE.PointsMaterial({
-      size: 0.052,
+      size: 0.054,
       vertexColors: true,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.94,
       sizeAttenuation: true,
     });
     const pointsMesh = new THREE.Points(pointsGeometry, pointsMaterial);
@@ -248,10 +252,10 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
     peakGeometry.setAttribute("position", peakPosAttr);
     peakGeometry.setAttribute("color", peakColAttr);
     const peakMaterial = new THREE.PointsMaterial({
-      size: 0.095,
+      size: 0.115,
       vertexColors: true,
       transparent: true,
-      opacity: 0.96,
+      opacity: 1,
       sizeAttenuation: true,
       depthWrite: false,
     });
@@ -268,7 +272,7 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
       new THREE.Vector3(-PARCEL_PAD, 0, PARCEL_PAD),
     ]);
     const borderMaterial = new THREE.LineBasicMaterial({
-      color: "#7f9d90",
+      color: "#475569",
       transparent: true,
       opacity: 0.95,
     });
@@ -279,9 +283,9 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
     const datumFloorGeometry = new THREE.PlaneGeometry(DATUM_PAD * 2, DATUM_PAD * 2);
     datumFloorGeometry.rotateX(-Math.PI / 2);
     const datumFloorMaterial = new THREE.MeshBasicMaterial({
-      color: "#e8f0ec",
+      color: "#e7eeea",
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.88,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
@@ -296,36 +300,34 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
       new THREE.Vector3(-DATUM_PAD, DATUM_Y, DATUM_PAD),
     ]);
     const datumBorderMaterial = new THREE.LineBasicMaterial({
-      color: "#b3c7bd",
+      color: "#64748b",
       transparent: true,
       opacity: 0.95,
     });
     const datumBorderLoop = new THREE.LineLoop(datumBorderGeometry, datumBorderMaterial);
     root.add(datumBorderLoop);
 
-    const datumPostsPositions = new Float32Array(4 * 2 * 3);
-    let postCursor = 0;
+    // Four corner survey posts: crisp poles from datum floor up to parcel edge.
+    const datumPosts = new THREE.Group();
+    const postHeight = Math.abs(DATUM_Y);
+    const datumPostGeometry = new THREE.CylinderGeometry(0.014, 0.019, postHeight, 6);
+    const datumPostMaterial = new THREE.MeshBasicMaterial({
+      color: "#475569",
+      transparent: true,
+      opacity: 0.95,
+    });
+    const datumPostCapGeometry = new THREE.SphereGeometry(0.032, 10, 8);
+    const datumPostCapMaterial = new THREE.MeshBasicMaterial({ color: "#334155" });
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        datumPostsPositions[postCursor++] = sx * PARCEL_PAD;
-        datumPostsPositions[postCursor++] = 0;
-        datumPostsPositions[postCursor++] = sz * PARCEL_PAD;
-        datumPostsPositions[postCursor++] = sx * PARCEL_PAD;
-        datumPostsPositions[postCursor++] = DATUM_Y;
-        datumPostsPositions[postCursor++] = sz * PARCEL_PAD;
+        const post = new THREE.Mesh(datumPostGeometry, datumPostMaterial);
+        post.position.set(sx * PARCEL_PAD, DATUM_Y / 2, sz * PARCEL_PAD);
+        datumPosts.add(post);
+        const cap = new THREE.Mesh(datumPostCapGeometry, datumPostCapMaterial);
+        cap.position.set(sx * PARCEL_PAD, 0.012, sz * PARCEL_PAD);
+        datumPosts.add(cap);
       }
     }
-    const datumPostsGeometry = new THREE.BufferGeometry();
-    datumPostsGeometry.setAttribute(
-      "position",
-      new THREE.BufferAttribute(datumPostsPositions, 3),
-    );
-    const datumPostsMaterial = new THREE.LineBasicMaterial({
-      color: "#8ba79a",
-      transparent: true,
-      opacity: 0.85,
-    });
-    const datumPosts = new THREE.LineSegments(datumPostsGeometry, datumPostsMaterial);
     root.add(datumPosts);
 
     const tickPositions: number[] = [];
@@ -360,9 +362,9 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
       new THREE.BufferAttribute(new Float32Array(tickPositions), 3),
     );
     const datumTicksMaterial = new THREE.LineBasicMaterial({
-      color: "#9bb3a7",
+      color: "#64748b",
       transparent: true,
-      opacity: 0.7,
+      opacity: 0.82,
     });
     const datumTicks = new THREE.LineSegments(datumTicksGeometry, datumTicksMaterial);
     root.add(datumTicks);
@@ -370,24 +372,24 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
     // Satellite lidar scan sweep line (main hairline + faint translucent band)
     const scanGroup = new THREE.Group();
     scanGroup.position.y = SCAN_HEIGHT;
-    const scanLineGeometry = new THREE.PlaneGeometry(SIZE + 0.06, 0.03);
+    const scanLineGeometry = new THREE.PlaneGeometry(SIZE + 0.06, 0.042);
     scanLineGeometry.rotateX(-Math.PI / 2);
     const scanLineMaterial = new THREE.MeshBasicMaterial({
-      color: "#10B981",
+      color: "#059669",
       transparent: true,
-      opacity: 0.66,
+      opacity: 0.92,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
     const scanLine = new THREE.Mesh(scanLineGeometry, scanLineMaterial);
     scanGroup.add(scanLine);
 
-    const scanBandGeometry = new THREE.PlaneGeometry(SIZE + 0.06, 0.2);
+    const scanBandGeometry = new THREE.PlaneGeometry(SIZE + 0.06, 0.26);
     scanBandGeometry.rotateX(-Math.PI / 2);
     const scanBandMaterial = new THREE.MeshBasicMaterial({
-      color: "#10B981",
+      color: "#059669",
       transparent: true,
-      opacity: 0.09,
+      opacity: 0.17,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
@@ -398,39 +400,39 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
     root.add(scanGroup);
 
     // Hotspot survey beacons (0, 2, or 4 visible depending on preset)
-    const beaconPoleGeometry = new THREE.CylinderGeometry(0.011, 0.016, BEACON_POLE_HEIGHT, 6);
+    const beaconPoleGeometry = new THREE.CylinderGeometry(0.016, 0.024, BEACON_POLE_HEIGHT, 6);
     beaconPoleGeometry.translate(0, BEACON_POLE_HEIGHT / 2, 0);
-    const beaconRingGeometry = new THREE.RingGeometry(0.118, 0.165, 4);
+    const beaconRingGeometry = new THREE.RingGeometry(0.148, 0.2, 4);
     beaconRingGeometry.rotateX(-Math.PI / 2);
-    const beaconHaloGeometry = new THREE.RingGeometry(0.19, 0.206, 4);
+    const beaconHaloGeometry = new THREE.RingGeometry(0.235, 0.258, 4);
     beaconHaloGeometry.rotateX(-Math.PI / 2);
-    const beaconNodeGeometry = new THREE.SphereGeometry(0.046, 12, 10);
+    const beaconNodeGeometry = new THREE.SphereGeometry(0.058, 12, 10);
 
     const hotspotMarkers: HotspotMarker[] = HOTSPOT_COORDS.map(([x, z], index) => {
       const group = new THREE.Group();
       const poleMat = new THREE.MeshBasicMaterial({
-        color: "#F59E0B",
+        color: "#D97706",
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.95,
       });
       const ringMat = new THREE.MeshBasicMaterial({
-        color: "#F59E0B",
+        color: "#D97706",
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.75,
+        opacity: 0.85,
         depthWrite: false,
       });
       const haloMat = new THREE.MeshBasicMaterial({
-        color: "#F59E0B",
+        color: "#D97706",
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.26,
+        opacity: 0.34,
         depthWrite: false,
       });
       const nodeMat = new THREE.MeshBasicMaterial({
-        color: "#F59E0B",
+        color: "#D97706",
         transparent: true,
-        opacity: 0.98,
+        opacity: 1,
       });
       const pole = new THREE.Mesh(beaconPoleGeometry, poleMat);
       const ring = new THREE.Mesh(beaconRingGeometry, ringMat);
@@ -460,12 +462,16 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
       };
     });
 
-    const baseColor = new THREE.Color("#8fa99d");
+    const baseColor = new THREE.Color("#475569");
     const targetAccent = new THREE.Color(PRESET_SPECS[presetRef.current].accentHex);
     const currentAccent = targetAccent.clone();
     const mixedColor = new THREE.Color();
     const peakColor = new THREE.Color();
-    const inkColor = new THREE.Color("#0b2f25");
+    const inkColor = new THREE.Color("#0b1210");
+    const surfaceLowColor = new THREE.Color("#edf2ef");
+    const surfaceWhite = new THREE.Color("#ffffff");
+    const surfaceHighColor = new THREE.Color();
+    const surfaceMixed = new THREE.Color();
 
     let currentAmp = PRESET_SPECS[presetRef.current].amp;
     let currentBias = PRESET_SPECS[presetRef.current].elevationBias;
@@ -496,6 +502,7 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
       currentAmp += (spec.amp - currentAmp) * lerpFactor;
       currentBias += (spec.elevationBias - currentBias) * lerpFactor;
       currentAccent.lerp(targetAccent, lerpFactor);
+      surfaceHighColor.copy(currentAccent).lerp(surfaceWhite, 0.78);
 
       let peakCursor = 0;
 
@@ -523,8 +530,13 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
           pointColors[pOff + 1] = mixedColor.g;
           pointColors[pOff + 2] = mixedColor.b;
 
+          surfaceMixed.copy(surfaceLowColor).lerp(surfaceHighColor, Math.pow(norm, 1.15));
+          surfaceColors[pOff] = surfaceMixed.r;
+          surfaceColors[pOff + 1] = surfaceMixed.g;
+          surfaceColors[pOff + 2] = surfaceMixed.b;
+
           if (norm > 0.56) {
-            peakColor.copy(mixedColor).lerp(inkColor, 0.32);
+            peakColor.copy(currentAccent);
             peakPositions[peakCursor] = x;
             peakPositions[peakCursor + 1] = h + 0.018;
             peakPositions[peakCursor + 2] = z;
@@ -567,6 +579,7 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
       pointPosAttr.needsUpdate = true;
       pointColAttr.needsUpdate = true;
       surfacePosAttr.needsUpdate = true;
+      surfaceColorAttr.needsUpdate = true;
       peakPosAttr.needsUpdate = true;
       peakColAttr.needsUpdate = true;
       peakGeometry.setDrawRange(0, peakCursor / 3);
@@ -591,9 +604,9 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
 
         const pulse = 0.5 + 0.5 * Math.sin(simTime * 2.2 + marker.phase);
         marker.ring.scale.setScalar(1 + pulse * 0.22);
-        marker.ringMat.opacity = 0.5 + pulse * 0.32;
+        marker.ringMat.opacity = 0.68 + pulse * 0.28;
         marker.halo.scale.setScalar(0.92 + pulse * 0.5);
-        marker.haloMat.opacity = 0.3 - pulse * 0.18;
+        marker.haloMat.opacity = 0.34 - pulse * 0.18;
         marker.node.scale.setScalar(0.9 + pulse * 0.22);
       }
 
@@ -700,8 +713,10 @@ export default function HeroScene3D({ preset }: { preset: GeoPreviewPreset }) {
       datumFloorMaterial.dispose();
       datumBorderGeometry.dispose();
       datumBorderMaterial.dispose();
-      datumPostsGeometry.dispose();
-      datumPostsMaterial.dispose();
+      datumPostGeometry.dispose();
+      datumPostMaterial.dispose();
+      datumPostCapGeometry.dispose();
+      datumPostCapMaterial.dispose();
       datumTicksGeometry.dispose();
       datumTicksMaterial.dispose();
       scanLineGeometry.dispose();
